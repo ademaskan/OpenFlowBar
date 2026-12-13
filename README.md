@@ -1,5 +1,9 @@
 # OpenFlowBar
 
+[![CI](https://github.com/ademaskan/OpenFlowBar/actions/workflows/ci.yml/badge.svg)](https://github.com/ademaskan/OpenFlowBar/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/ademaskan/OpenFlowBar)](https://github.com/ademaskan/OpenFlowBar/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 An independent, lightweight macOS menu bar controller for **1MORE SonoFlow** Bluetooth headphones (built in native Swift / SwiftUI, no Electron, no background daemons, no accounts, 100% offline).
 
 > **Disclaimer:** OpenFlowBar is an **unofficial**, independent open-source project and is **not affiliated with, endorsed by, or sponsored by 1MORE Inc.** "1MORE" and "SonoFlow" are trademarks of their respective owners and are used solely to describe hardware compatibility. See [NOTICE.md](NOTICE.md) for details.

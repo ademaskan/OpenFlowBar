@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build, Test & Package (macOS arm64)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift toolchain
+        run: |
+          swift --version
+          sw_vers
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build & package release archive
+        run: ./Scripts/release_zip.sh
+
+      - name: Verify app bundle & localizations
+        run: |
+          APP="build/OpenFlowBar.app"
+          test -x "$APP/Contents/MacOS/OpenFlowBar"
+          test -f "$APP/Contents/Resources/Icon.icns"
+          BUNDLE="$APP/Contents/Resources/OpenFlowBar_OpenFlowBar.bundle"
+          test -d "$BUNDLE"
+          for lang in en tr de es fr ja; do
+            test -d "$BUNDLE/Contents/Resources/${lang}.lproj" || test -d "$BUNDLE/${lang}.lproj"
+          done
+          codesign -dv --verbose=2 "$APP"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenFlowBar-macos-arm64
+          path: dist/*.zip
+          retention-days: 7
