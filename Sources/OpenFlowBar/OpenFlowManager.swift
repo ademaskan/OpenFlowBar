@@ -533,7 +533,7 @@ final class OpenFlowManager: NSObject, ObservableObject {
         case .setListenMode:
             if let ack = frame.payload.first, ack == 0x00 {
                 refreshAudioProfile()
-                if audioProfile.isHFPMode || audioProfile.isHeadphoneDefaultInput {
+                if audioProfile.isHFPMode {
                     lastError = t("error.listen_mode_hfp")
                 } else {
                     lastError = t("error.listen_mode_rejected")

@@ -163,7 +163,7 @@ struct MenuBarContentView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
-            if manager.audioProfile.isHFPMode || manager.audioProfile.isHeadphoneDefaultInput {
+            if manager.audioProfile.isHFPMode {
                 hfpNoticeBanner
             }
 
@@ -215,6 +215,7 @@ struct MenuBarContentView: View {
             Text(manager.t("audio.hfp_description"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Button {
                 manager.switchToBuiltInMicrophone()
             } label: {
@@ -435,6 +436,7 @@ struct MenuBarContentView: View {
             Text(message)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             Button {
                 manager.lastError = nil
