@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "Waiting for headphones";
+"status.connecting" = "Connecting…";
+"status.connected" = "Connected";
+"status.not_paired" = "Compatible headphones not paired";
+"status.bluetooth_off" = "Bluetooth not connected";
+"status.paused" = "Control channel paused";
+"status.spp_not_found" = "SPP channel not found";
+"status.channel_failed" = "Could not open channel";
+"status.connection_failed" = "Connection failed";
+"status.channel_closed" = "Channel closed";
+"status.bluetooth_disconnected" = "Bluetooth disconnected";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · Mic";
+"audio.hfp_title" = "Microphone (HFP) mode active";
+"audio.hfp_description" = "While the headphone mic is active, ANC switching is locked and audio drops to 16 kHz mono.";
+"audio.switch_builtin_mic" = "Switch to Built-in Microphone";
+
+/* Listen Modes */
+"section.listen_mode" = "Listening Mode";
+"mode.anc" = "ANC On";
+"mode.anc.short" = "ANC";
+"mode.transparency" = "Transparency";
+"mode.transparency.short" = "Transp";
+"mode.off" = "Off";
+"mode.off.short" = "Off";
+
+/* Equalizer */
+"section.equalizer" = "Equalizer";
+"eq.tab.presets" = "Presets (12)";
+"eq.tab.custom" = "Custom (10-Band)";
+"eq.preset.custom" = "Custom";
+"eq.reset" = "Reset";
+"eq.enable_custom" = "Enable Custom EQ";
+"eq.save" = "Save";
+"eq.profile_placeholder" = "Profile name (e.g. Gaming, Movies)";
+"eq.add" = "Add";
+"eq.saved_profiles" = "Saved Profiles";
+"eq.delete_profile_help" = "Delete profile";
+
+/* Settings */
+"settings.dual_device" = "Dual-Device Connection";
+"settings.dual_device_subtitle" = "Stay connected to two devices at once";
+"settings.dual_device_restart_warning" = "Changing this restarts the headphones.";
+"settings.cancel" = "Cancel";
+"settings.turn_on" = "Turn On";
+"settings.turn_off" = "Turn Off";
+"settings.menubar_style" = "Menu Bar";
+"settings.menubar.icon_mode_battery" = "Icon + Mode + Battery";
+"settings.menubar.icon_battery" = "Icon + Battery";
+"settings.menubar.icon_only" = "Icon Only";
+"settings.language" = "Language";
+"settings.language.system" = "System Default";
+"settings.launch_at_login" = "Launch at Login";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "Make sure your headphones are connected via Bluetooth and close any mobile companion app.";
+"action.reconnect" = "Reconnect";
+"action.refresh_help" = "Refresh status";
+"action.pause_channel" = "Pause Channel";
+"action.pause_channel_help" = "Temporarily releases the SPP channel so you can use a mobile app";
+"action.bluetooth_settings" = "Bluetooth Settings";
+"action.quit" = "Quit";
+
+/* Errors */
+"error.spp_missing" = "Control (SPP) channel not found on headphones.";
+"error.channel_busy" = "Could not open control channel (another app may be using it).";
+"error.spp_open_failed" = "Could not open SPP channel (code: %d). Close any mobile companion app and retry.";
+"error.send_failed" = "Failed to send command (%d).";
+"error.listen_mode_hfp" = "Headphones lock ANC switching while in HFP microphone mode. Switch to Built-in Microphone and try again.";
+"error.listen_mode_rejected" = "Headphones rejected the listening mode change.";
+"error.eq_preset_failed" = "Could not change EQ preset.";
+"error.custom_eq_failed" = "Could not write Custom EQ to headphones.";
+"error.dual_device_failed" = "Could not update Dual-Device setting.";
+"error.no_builtin_mic" = "Built-in microphone not found. Change input in System Settings > Sound.";
+"error.launch_login_failed" = "Could not update Launch at Login: %@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "Unofficial open-source controller · Not affiliated with 1MORE";

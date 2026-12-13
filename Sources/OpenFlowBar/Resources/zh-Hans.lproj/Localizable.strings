@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "等待连接耳机";
+"status.connecting" = "正在连接…";
+"status.connected" = "已连接";
+"status.not_paired" = "未配对兼容耳机";
+"status.bluetooth_off" = "蓝牙未连接";
+"status.paused" = "控制通道已暂停";
+"status.spp_not_found" = "未找到 SPP 控制通道";
+"status.channel_failed" = "无法打开通道";
+"status.connection_failed" = "连接失败";
+"status.channel_closed" = "通道已关闭";
+"status.bluetooth_disconnected" = "蓝牙已断开";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · 麦克风";
+"audio.hfp_title" = "麦克风 (HFP) 模式已启用";
+"audio.hfp_description" = "使用耳机麦克风时，固件会锁定降噪切换，且音质会降至 16 kHz 单声道。";
+"audio.switch_builtin_mic" = "切换到内置麦克风";
+
+/* Listen Modes */
+"section.listen_mode" = "聆听模式";
+"mode.anc" = "降噪开启";
+"mode.anc.short" = "降噪";
+"mode.transparency" = "通透模式";
+"mode.transparency.short" = "通透";
+"mode.off" = "关闭";
+"mode.off.short" = "关闭";
+
+/* Equalizer */
+"section.equalizer" = "均衡器";
+"eq.tab.presets" = "预设 (12)";
+"eq.tab.custom" = "自定义 (10 段)";
+"eq.preset.custom" = "自定义";
+"eq.reset" = "重置";
+"eq.enable_custom" = "启用自定义 EQ";
+"eq.save" = "保存";
+"eq.profile_placeholder" = "配置名称（如：游戏、电影）";
+"eq.add" = "添加";
+"eq.saved_profiles" = "已保存的配置";
+"eq.delete_profile_help" = "删除配置";
+
+/* Settings */
+"settings.dual_device" = "双设备连接";
+"settings.dual_device_subtitle" = "同时保持连接两台设备";
+"settings.dual_device_restart_warning" = "切换此设置会重启耳机。";
+"settings.cancel" = "取消";
+"settings.turn_on" = "开启";
+"settings.turn_off" = "关闭";
+"settings.menubar_style" = "菜单栏显示";
+"settings.menubar.icon_mode_battery" = "图标 + 模式 + 电量";
+"settings.menubar.icon_battery" = "图标 + 电量";
+"settings.menubar.icon_only" = "仅图标";
+"settings.language" = "语言";
+"settings.language.system" = "跟随系统";
+"settings.launch_at_login" = "登录时启动";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "请确保耳机已通过蓝牙连接到 Mac，并关闭手机端控制应用。";
+"action.reconnect" = "重新连接";
+"action.refresh_help" = "刷新状态";
+"action.pause_channel" = "暂停通道";
+"action.pause_channel_help" = "暂时释放 SPP 通道以便使用手机应用";
+"action.bluetooth_settings" = "蓝牙设置";
+"action.quit" = "退出";
+
+/* Errors */
+"error.spp_missing" = "未在耳机上找到控制 (SPP) 通道。";
+"error.channel_busy" = "无法打开控制通道（可能已被其他应用占用）。";
+"error.spp_open_failed" = "无法打开 SPP 通道（代码：%d）。请关闭手机端应用后重试。";
+"error.send_failed" = "发送命令失败（%d）。";
+"error.listen_mode_hfp" = "HFP 麦克风模式下耳机锁定了降噪切换。请先切换到内置麦克风再试。";
+"error.listen_mode_rejected" = "耳机拒绝了聆听模式切换。";
+"error.eq_preset_failed" = "无法切换 EQ 预设。";
+"error.custom_eq_failed" = "无法将自定义 EQ 写入耳机。";
+"error.dual_device_failed" = "无法更新双设备连接设置。";
+"error.no_builtin_mic" = "未找到内置麦克风，请在系统设置 > 声音中切换输入设备。";
+"error.launch_login_failed" = "无法更新开机启动设置：%@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "非官方开源工具 · 与 1MORE 无任何关联";

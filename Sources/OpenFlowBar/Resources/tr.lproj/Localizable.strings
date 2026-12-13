@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "Kulaklık bekleniyor";
+"status.connecting" = "Bağlanıyor…";
+"status.connected" = "Bağlı";
+"status.not_paired" = "Uyumlu kulaklık eşleşmedi";
+"status.bluetooth_off" = "Bluetooth bağlı değil";
+"status.paused" = "Kontrol kanalı duraklatıldı";
+"status.spp_not_found" = "SPP kanalı bulunamadı";
+"status.channel_failed" = "Kanal açılamadı";
+"status.connection_failed" = "Bağlantı başarısız";
+"status.channel_closed" = "Kanal kapandı";
+"status.bluetooth_disconnected" = "Bluetooth bağlantısı kesildi";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · Mikrofon";
+"audio.hfp_title" = "Mikrofon (HFP) modu aktif";
+"audio.hfp_description" = "Kulaklık mikrofonu kullanılırken ANC değişimi kilitlenir ve ses 16 kHz mono'ya düşer.";
+"audio.switch_builtin_mic" = "MacBook Mikrofonuna Geç";
+
+/* Listen Modes */
+"section.listen_mode" = "Dinleme Modu";
+"mode.anc" = "ANC Açık";
+"mode.anc.short" = "ANC";
+"mode.transparency" = "Şeffaflık";
+"mode.transparency.short" = "Şeffaf";
+"mode.off" = "Kapalı";
+"mode.off.short" = "Kapalı";
+
+/* Equalizer */
+"section.equalizer" = "Ekolayzer";
+"eq.tab.presets" = "Hazır (12)";
+"eq.tab.custom" = "Özel (10 Bant)";
+"eq.preset.custom" = "Özel";
+"eq.reset" = "Sıfırla";
+"eq.enable_custom" = "Özel EQ'yu Etkinleştir";
+"eq.save" = "Kaydet";
+"eq.profile_placeholder" = "Profil adı (örn. Oyun, Film)";
+"eq.add" = "Ekle";
+"eq.saved_profiles" = "Kayıtlı Profiller";
+"eq.delete_profile_help" = "Profili sil";
+
+/* Settings */
+"settings.dual_device" = "Çift Cihaz Bağlantısı";
+"settings.dual_device_subtitle" = "Aynı anda iki cihaza bağlı kalır";
+"settings.dual_device_restart_warning" = "Bu ayar kulaklığı yeniden başlatır.";
+"settings.cancel" = "İptal";
+"settings.turn_on" = "Aç";
+"settings.turn_off" = "Kapat";
+"settings.menubar_style" = "Menü Çubuğu";
+"settings.menubar.icon_mode_battery" = "İkon + Mod + Pil";
+"settings.menubar.icon_battery" = "İkon + Pil";
+"settings.menubar.icon_only" = "Sadece İkon";
+"settings.language" = "Dil";
+"settings.language.system" = "Sistem Dili";
+"settings.launch_at_login" = "Mac açılışında başlat";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "Kulaklığın Bluetooth ile Mac'e bağlı olduğundan ve mobil uygulamanın kapalı olduğundan emin ol.";
+"action.reconnect" = "Yeniden Bağlan";
+"action.refresh_help" = "Durumu yenile";
+"action.pause_channel" = "Kanalı Duraklat";
+"action.pause_channel_help" = "Mobil uygulamayı kullanmak için SPP kanalını geçici olarak serbest bırakır";
+"action.bluetooth_settings" = "Bluetooth Ayarları";
+"action.quit" = "Çıkış";
+
+/* Errors */
+"error.spp_missing" = "Kulaklıkta kontrol (SPP) kanalı bulunamadı.";
+"error.channel_busy" = "Kontrol kanalı açılamadı (başka bir uygulama kullanıyor olabilir).";
+"error.spp_open_failed" = "SPP kanalı açılamadı (kod: %d). Mobil uygulamayı kapatıp tekrar dene.";
+"error.send_failed" = "Komut gönderilemedi (%d).";
+"error.listen_mode_hfp" = "Mikrofon (HFP) modu aktifken kulaklık ANC değişimini kilitler. MacBook mikrofonuna geçip tekrar dene.";
+"error.listen_mode_rejected" = "Kulaklık dinleme modu değişimini reddetti.";
+"error.eq_preset_failed" = "EQ ön ayarı değiştirilemedi.";
+"error.custom_eq_failed" = "Özel EQ kulaklığa yazılamadı.";
+"error.dual_device_failed" = "Çift cihaz ayarı değiştirilemedi.";
+"error.no_builtin_mic" = "Dahili mikrofon bulunamadı. Sistem Ayarları > Ses'ten değiştirebilirsin.";
+"error.launch_login_failed" = "Başlangıç ayarı güncellenemedi: %@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "Resmi olmayan açık kaynak proje · 1MORE ile bağlantısızdır";

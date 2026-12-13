@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "Warte auf Kopfhörer";
+"status.connecting" = "Verbinde…";
+"status.connected" = "Verbunden";
+"status.not_paired" = "Kompatible Kopfhörer nicht gekoppelt";
+"status.bluetooth_off" = "Bluetooth nicht verbunden";
+"status.paused" = "Steuerkanal pausiert";
+"status.spp_not_found" = "SPP-Kanal nicht gefunden";
+"status.channel_failed" = "Kanal konnte nicht geöffnet werden";
+"status.connection_failed" = "Verbindung fehlgeschlagen";
+"status.channel_closed" = "Kanal geschlossen";
+"status.bluetooth_disconnected" = "Bluetooth getrennt";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · Mikrofon";
+"audio.hfp_title" = "Mikrofonmodus (HFP) aktiv";
+"audio.hfp_description" = "Während das Kopfhörermikrofon aktiv ist, sperrt die Firmware ANC-Wechsel und schaltet auf 16 kHz Mono.";
+"audio.switch_builtin_mic" = "Zum internen Mikrofon wechseln";
+
+/* Listen Modes */
+"section.listen_mode" = "Hörmodus";
+"mode.anc" = "ANC Ein";
+"mode.anc.short" = "ANC";
+"mode.transparency" = "Transparenz";
+"mode.transparency.short" = "Transp";
+"mode.off" = "Aus";
+"mode.off.short" = "Aus";
+
+/* Equalizer */
+"section.equalizer" = "Equalizer";
+"eq.tab.presets" = "Vorlagen (12)";
+"eq.tab.custom" = "Eigener (10-Band)";
+"eq.preset.custom" = "Benutzerdefiniert";
+"eq.reset" = "Zurücksetzen";
+"eq.enable_custom" = "Eigenen EQ aktivieren";
+"eq.save" = "Speichern";
+"eq.profile_placeholder" = "Profilname (z. B. Gaming, Film)";
+"eq.add" = "Hinzufügen";
+"eq.saved_profiles" = "Gespeicherte Profile";
+"eq.delete_profile_help" = "Profil löschen";
+
+/* Settings */
+"settings.dual_device" = "Dual-Device-Verbindung";
+"settings.dual_device_subtitle" = "Mit zwei Geräten gleichzeitig verbunden";
+"settings.dual_device_restart_warning" = "Diese Einstellung startet die Kopfhörer neu.";
+"settings.cancel" = "Abbrechen";
+"settings.turn_on" = "Einschalten";
+"settings.turn_off" = "Ausschalten";
+"settings.menubar_style" = "Menüleiste";
+"settings.menubar.icon_mode_battery" = "Symbol + Modus + Akku";
+"settings.menubar.icon_battery" = "Symbol + Akku";
+"settings.menubar.icon_only" = "Nur Symbol";
+"settings.language" = "Sprache";
+"settings.language.system" = "Systemsprache";
+"settings.launch_at_login" = "Bei Anmeldung starten";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "Stelle sicher, dass die Kopfhörer per Bluetooth verbunden sind und schließe die mobile App.";
+"action.reconnect" = "Neu verbinden";
+"action.refresh_help" = "Status aktualisieren";
+"action.pause_channel" = "Kanal pausieren";
+"action.pause_channel_help" = "Gibt den SPP-Kanal vorübergehend für die mobile App frei";
+"action.bluetooth_settings" = "Bluetooth-Einstellungen";
+"action.quit" = "Beenden";
+
+/* Errors */
+"error.spp_missing" = "Steuerkanal (SPP) auf dem Kopfhörer nicht gefunden.";
+"error.channel_busy" = "Steuerkanal konnte nicht geöffnet werden (evtl. von anderer App belegt).";
+"error.spp_open_failed" = "SPP-Kanal konnte nicht geöffnet werden (Code: %d). Schließe die mobile App und versuche es erneut.";
+"error.send_failed" = "Befehl konnte nicht gesendet werden (%d).";
+"error.listen_mode_hfp" = "Im HFP-Mikrofonmodus sperren die Kopfhörer ANC-Wechsel. Wechsle zum internen Mikrofon.";
+"error.listen_mode_rejected" = "Die Kopfhörer haben den Moduswechsel abgelehnt.";
+"error.eq_preset_failed" = "EQ-Vorlage konnte nicht geändert werden.";
+"error.custom_eq_failed" = "Benutzerdefinierter EQ konnte nicht gespeichert werden.";
+"error.dual_device_failed" = "Dual-Device-Einstellung konnte nicht geändert werden.";
+"error.no_builtin_mic" = "Kein internes Mikrofon gefunden. Ändere die Eingabe in den Toneinstellungen.";
+"error.launch_login_failed" = "Autostart konnte nicht geändert werden: %@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "Inoffizielles Open-Source-Projekt · Nicht verbunden mit 1MORE";

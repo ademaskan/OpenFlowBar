@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "ヘッドホン待機中";
+"status.connecting" = "接続中…";
+"status.connected" = "接続済み";
+"status.not_paired" = "対応ヘッドホンが未ペアリング";
+"status.bluetooth_off" = "Bluetooth 未接続";
+"status.paused" = "制御チャネル一時停止中";
+"status.spp_not_found" = "SPP チャネルが見つかりません";
+"status.channel_failed" = "チャネルを開けませんでした";
+"status.connection_failed" = "接続に失敗しました";
+"status.channel_closed" = "チャネルが閉じられました";
+"status.bluetooth_disconnected" = "Bluetooth 切断済み";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · マイク";
+"audio.hfp_title" = "マイク (HFP) モードが有効";
+"audio.hfp_description" = "ヘッドホンのマイク使用中は ANC 切替がロックされ、音質が 16 kHz モノラルに低下します。";
+"audio.switch_builtin_mic" = "内蔵マイクに切り替え";
+
+/* Listen Modes */
+"section.listen_mode" = "リスニングモード";
+"mode.anc" = "ANC オン";
+"mode.anc.short" = "ANC";
+"mode.transparency" = "外音取り込み";
+"mode.transparency.short" = "外音";
+"mode.off" = "オフ";
+"mode.off.short" = "オフ";
+
+/* Equalizer */
+"section.equalizer" = "イコライザー";
+"eq.tab.presets" = "プリセット (12)";
+"eq.tab.custom" = "カスタム (10バンド)";
+"eq.preset.custom" = "カスタム";
+"eq.reset" = "リセット";
+"eq.enable_custom" = "カスタム EQ を有効化";
+"eq.save" = "保存";
+"eq.profile_placeholder" = "プロファイル名（例：ゲーム、映画）";
+"eq.add" = "追加";
+"eq.saved_profiles" = "保存済みプロファイル";
+"eq.delete_profile_help" = "プロファイルを削除";
+
+/* Settings */
+"settings.dual_device" = "マルチポイント接続";
+"settings.dual_device_subtitle" = "2台のデバイスに同時接続";
+"settings.dual_device_restart_warning" = "変更するとヘッドホンが再起動します。";
+"settings.cancel" = "キャンセル";
+"settings.turn_on" = "オンにする";
+"settings.turn_off" = "オフにする";
+"settings.menubar_style" = "メニューバー";
+"settings.menubar.icon_mode_battery" = "アイコン + モード + 電池";
+"settings.menubar.icon_battery" = "アイコン + 電池";
+"settings.menubar.icon_only" = "アイコンのみ";
+"settings.language" = "言語";
+"settings.language.system" = "システム設定";
+"settings.launch_at_login" = "ログイン時に起動";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "ヘッドホンが Bluetooth で Mac に接続され、スマホアプリが終了していることを確認してください。";
+"action.reconnect" = "再接続";
+"action.refresh_help" = "状態を更新";
+"action.pause_channel" = "チャネルを一時停止";
+"action.pause_channel_help" = "スマホアプリ用に SPP チャネルを一時解放します";
+"action.bluetooth_settings" = "Bluetooth 設定";
+"action.quit" = "終了";
+
+/* Errors */
+"error.spp_missing" = "制御 (SPP) チャネルが見つかりませんでした。";
+"error.channel_busy" = "制御チャネルを開けません（他のアプリが使用中の可能性があります）。";
+"error.spp_open_failed" = "SPP チャネルを開けません（コード: %d）。スマホアプリを閉じて再試行してください。";
+"error.send_failed" = "コマンドの送信に失敗しました（%d）。";
+"error.listen_mode_hfp" = "HFP マイクモード中は ANC を変更できません。内蔵マイクに切り替えて再試行してください。";
+"error.listen_mode_rejected" = "ヘッドホンがモード変更を拒否しました。";
+"error.eq_preset_failed" = "EQ プリセットを変更できませんでした。";
+"error.custom_eq_failed" = "カスタム EQ を書き込めませんでした。";
+"error.dual_device_failed" = "マルチポイント設定を変更できませんでした。";
+"error.no_builtin_mic" = "内蔵マイクが見つかりません。システム設定 > サウンドから変更してください。";
+"error.launch_login_failed" = "自動起動の設定を変更できませんでした: %@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "非公式オープンソースツール · 1MORE とは無関係です";

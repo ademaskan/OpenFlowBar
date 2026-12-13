@@ -1,0 +1,80 @@
+/* Status & Connection */
+"status.waiting" = "En attente du casque";
+"status.connecting" = "Connexion…";
+"status.connected" = "Connecté";
+"status.not_paired" = "Casque compatible non jumelé";
+"status.bluetooth_off" = "Bluetooth non connecté";
+"status.paused" = "Canal de contrôle en pause";
+"status.spp_not_found" = "Canal SPP introuvable";
+"status.channel_failed" = "Impossible d'ouvrir le canal";
+"status.connection_failed" = "Échec de la connexion";
+"status.channel_closed" = "Canal fermé";
+"status.bluetooth_disconnected" = "Bluetooth déconnecté";
+
+/* Audio Profile */
+"audio.hfp_badge" = "HFP · Micro";
+"audio.hfp_title" = "Mode microphone (HFP) actif";
+"audio.hfp_description" = "Lorsque le micro du casque est actif, le changement d'ANC est verrouillé et le son passe en 16 kHz mono.";
+"audio.switch_builtin_mic" = "Passer au micro intégré";
+
+/* Listen Modes */
+"section.listen_mode" = "Mode d'écoute";
+"mode.anc" = "ANC Activé";
+"mode.anc.short" = "ANC";
+"mode.transparency" = "Transparence";
+"mode.transparency.short" = "Transp";
+"mode.off" = "Désactivé";
+"mode.off.short" = "Off";
+
+/* Equalizer */
+"section.equalizer" = "Égaliseur";
+"eq.tab.presets" = "Préréglages (12)";
+"eq.tab.custom" = "Perso (10 bandes)";
+"eq.preset.custom" = "Personnalisé";
+"eq.reset" = "Réinitialiser";
+"eq.enable_custom" = "Activer l'EQ perso";
+"eq.save" = "Enregistrer";
+"eq.profile_placeholder" = "Nom du profil (ex. Jeu, Film)";
+"eq.add" = "Ajouter";
+"eq.saved_profiles" = "Profils enregistrés";
+"eq.delete_profile_help" = "Supprimer le profil";
+
+/* Settings */
+"settings.dual_device" = "Connexion double appareil";
+"settings.dual_device_subtitle" = "Connecté à deux appareils à la fois";
+"settings.dual_device_restart_warning" = "Ce réglage redémarre le casque.";
+"settings.cancel" = "Annuler";
+"settings.turn_on" = "Activer";
+"settings.turn_off" = "Désactiver";
+"settings.menubar_style" = "Barre de menus";
+"settings.menubar.icon_mode_battery" = "Icône + Mode + Batterie";
+"settings.menubar.icon_battery" = "Icône + Batterie";
+"settings.menubar.icon_only" = "Icône seule";
+"settings.language" = "Langue";
+"settings.language.system" = "Langue du système";
+"settings.launch_at_login" = "Ouvrir à la session";
+
+/* Disconnected & Actions */
+"disconnected.hint" = "Vérifiez que le casque est connecté en Bluetooth et fermez l'application mobile.";
+"action.reconnect" = "Reconnecter";
+"action.refresh_help" = "Actualiser l'état";
+"action.pause_channel" = "Mettre en pause";
+"action.pause_channel_help" = "Libère temporairement le canal SPP pour l'application mobile";
+"action.bluetooth_settings" = "Réglages Bluetooth";
+"action.quit" = "Quitter";
+
+/* Errors */
+"error.spp_missing" = "Canal de contrôle (SPP) introuvable sur le casque.";
+"error.channel_busy" = "Impossible d'ouvrir le canal (peut être utilisé par une autre app).";
+"error.spp_open_failed" = "Impossible d'ouvrir le canal SPP (code : %d). Fermez l'app mobile et réessayez.";
+"error.send_failed" = "Échec d'envoi de la commande (%d).";
+"error.listen_mode_hfp" = "Le mode micro (HFP) verrouille le changement d'ANC. Passez au micro intégré et réessayez.";
+"error.listen_mode_rejected" = "Le casque a refusé le changement de mode.";
+"error.eq_preset_failed" = "Impossible de changer le préréglage EQ.";
+"error.custom_eq_failed" = "Impossible d'écrire l'EQ personnalisé.";
+"error.dual_device_failed" = "Impossible de modifier la double connexion.";
+"error.no_builtin_mic" = "Micro intégré introuvable. Changez l'entrée dans Réglages Système > Son.";
+"error.launch_login_failed" = "Impossible de modifier le lancement automatique : %@";
+
+/* Footer Disclaimer */
+"disclaimer.unofficial" = "Projet open-source non officiel · Non affilié à 1MORE";
