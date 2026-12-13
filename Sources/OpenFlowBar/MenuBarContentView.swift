@@ -57,6 +57,12 @@ struct MenuBarContentView: View {
         }
         .padding(14)
         .frame(width: 348)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(
+            GeometryReader { geo in
+                MenuBarWindowResizer(targetSize: geo.size)
+            }
+        )
         .onAppear {
             manager.refreshAll()
             if manager.eqPreset == .custom && manager.modelProfile.supportsCustomEQ {
@@ -685,5 +691,40 @@ struct MenuBarContentView: View {
             .font(.caption)
             .foregroundStyle(.orange)
         }
+    }
+}
+
+/// Keeps the MenuBarExtra window tightly fitted to its SwiftUI content height, pinned to the top edge.
+private struct MenuBarWindowResizer: NSViewRepresentable {
+    let targetSize: CGSize
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            resizeIfNeeded(for: view)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async {
+            resizeIfNeeded(for: nsView)
+        }
+    }
+
+    private func resizeIfNeeded(for view: NSView) {
+        guard let window = view.window, window.isVisible else { return }
+        guard targetSize.width > 100, targetSize.height > 80 else { return }
+
+        let currentContent = window.contentRect(forFrameRect: window.frame).size
+        guard abs(currentContent.height - targetSize.height) > 1.0 ||
+              abs(currentContent.width - targetSize.width) > 1.0 else {
+            return
+        }
+
+        let desiredFrame = window.frameRect(forContentRect: NSRect(origin: .zero, size: targetSize))
+        let topY = window.frame.maxY
+        let newOrigin = NSPoint(x: window.frame.origin.x, y: topY - desiredFrame.height)
+        window.setFrame(NSRect(origin: newOrigin, size: desiredFrame.size), display: true, animate: false)
     }
 }
