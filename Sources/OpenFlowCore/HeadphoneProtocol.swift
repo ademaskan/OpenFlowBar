@@ -13,6 +13,8 @@ public enum HeadphoneCommand: UInt16, CaseIterable, Sendable {
     case getConnectionMode = 0x006C
     case setDualDevice = 0x0076
     case getDualDevice = 0x0077
+    case setSpatialAudio = 0x0082
+    case getSpatialAudio = 0x0083
 }
 
 public enum ListenMode: UInt8, CaseIterable, Identifiable, Sendable {
@@ -46,6 +48,14 @@ public enum ListenMode: UInt8, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    public var nextCycled: ListenMode {
+        switch self {
+        case .anc: return .transparency
+        case .transparency: return .off
+        case .off: return .anc
+        }
+    }
+
     public init?(protocolByte: UInt8) {
         switch protocolByte {
         case 0x00:
@@ -56,6 +66,40 @@ public enum ListenMode: UInt8, CaseIterable, Identifiable, Sendable {
             self = .transparency
         default:
             return nil
+        }
+    }
+}
+
+public enum ANCStrength: UInt8, CaseIterable, Identifiable, Sendable {
+    case adaptive = 0x07
+    case strong = 0x01
+    case mild = 0x02
+    case wind = 0x04
+
+    public var id: UInt8 { rawValue }
+
+    public var localizationKey: String {
+        switch self {
+        case .adaptive: return "anc.strength.adaptive"
+        case .strong: return "anc.strength.strong"
+        case .mild: return "anc.strength.mild"
+        case .wind: return "anc.strength.wind"
+        }
+    }
+}
+
+public enum ConnectionMode: UInt8, CaseIterable, Identifiable, Sendable {
+    case standard = 0x00
+    case game = 0x01
+    case ldac = 0x02
+
+    public var id: UInt8 { rawValue }
+
+    public var localizationKey: String {
+        switch self {
+        case .standard: return "conn.mode.standard"
+        case .game: return "conn.mode.game"
+        case .ldac: return "conn.mode.ldac"
         }
     }
 }
@@ -106,17 +150,26 @@ public struct CustomEQBand: Equatable, Identifiable, Sendable {
     public let frequencyHz: UInt16
     public let qFactor: UInt16
     public var gainDb: Double
+    public let zeroRawGain: Int
 
-    public static let zeroRawGain: Int = 1200
+    public static let defaultZeroRawGain: Int = 1200
     public static let minGainDb: Double = -3.0
     public static let maxGainDb: Double = 3.0
 
-    public init(id: Int, filterType: UInt8, frequencyHz: UInt16, qFactor: UInt16, gainDb: Double = 0.0) {
+    public init(
+        id: Int,
+        filterType: UInt8,
+        frequencyHz: UInt16,
+        qFactor: UInt16,
+        gainDb: Double = 0.0,
+        zeroRawGain: Int = CustomEQBand.defaultZeroRawGain
+    ) {
         self.id = id
         self.filterType = filterType
         self.frequencyHz = frequencyHz
         self.qFactor = qFactor
         self.gainDb = min(max(gainDb, Self.minGainDb), Self.maxGainDb)
+        self.zeroRawGain = zeroRawGain
     }
 
     public var frequencyLabel: String {
@@ -136,11 +189,11 @@ public struct CustomEQBand: Equatable, Identifiable, Sendable {
 
     public var rawGain: UInt16 {
         let clamped = min(max(gainDb, Self.minGainDb), Self.maxGainDb)
-        let raw = Self.zeroRawGain + Int((clamped * 100.0).rounded())
+        let raw = zeroRawGain + Int((clamped * 100.0).rounded())
         return UInt16(min(max(raw, 0), Int(UInt16.max)))
     }
 
-    public static func gainDb(fromRaw raw: UInt16) -> Double {
+    public static func gainDb(fromRaw raw: UInt16, zeroRawGain: Int = CustomEQBand.defaultZeroRawGain) -> Double {
         let delta = Double(Int(raw) - zeroRawGain) / 100.0
         let rounded = (delta * 10.0).rounded() / 10.0
         return min(max(rounded, minGainDb), maxGainDb)
@@ -161,6 +214,45 @@ public struct CustomEQCurve: Equatable, Sendable {
         CustomEQBand(id: 7, filterType: 1, frequencyHz: 6749, qFactor: 180),
         CustomEQBand(id: 8, filterType: 1, frequencyHz: 9550, qFactor: 110),
         CustomEQBand(id: 9, filterType: 2, frequencyHz: 14500, qFactor: 60)
+    ])
+
+    public static let sonoFlowSECurve = CustomEQCurve(bands: [
+        CustomEQBand(id: 0, filterType: 1, frequencyHz: 100, qFactor: 40),
+        CustomEQBand(id: 1, filterType: 1, frequencyHz: 250, qFactor: 120),
+        CustomEQBand(id: 2, filterType: 1, frequencyHz: 1000, qFactor: 100),
+        CustomEQBand(id: 3, filterType: 1, frequencyHz: 1475, qFactor: 180),
+        CustomEQBand(id: 4, filterType: 1, frequencyHz: 2600, qFactor: 140),
+        CustomEQBand(id: 5, filterType: 1, frequencyHz: 3700, qFactor: 60),
+        CustomEQBand(id: 6, filterType: 1, frequencyHz: 5500, qFactor: 100),
+        CustomEQBand(id: 7, filterType: 1, frequencyHz: 6800, qFactor: 300),
+        CustomEQBand(id: 8, filterType: 1, frequencyHz: 9550, qFactor: 100),
+        CustomEQBand(id: 9, filterType: 2, frequencyHz: 13000, qFactor: 60)
+    ])
+
+    public static let sonoFlowSCurve = CustomEQCurve(bands: [
+        CustomEQBand(id: 0, filterType: 1, frequencyHz: 68, qFactor: 60, zeroRawGain: 1500),
+        CustomEQBand(id: 1, filterType: 1, frequencyHz: 288, qFactor: 70, zeroRawGain: 1500),
+        CustomEQBand(id: 2, filterType: 1, frequencyHz: 682, qFactor: 80, zeroRawGain: 1500),
+        CustomEQBand(id: 3, filterType: 1, frequencyHz: 1600, qFactor: 90, zeroRawGain: 1500),
+        CustomEQBand(id: 4, filterType: 1, frequencyHz: 2000, qFactor: 100, zeroRawGain: 1500),
+        CustomEQBand(id: 5, filterType: 1, frequencyHz: 3560, qFactor: 140, zeroRawGain: 1500),
+        CustomEQBand(id: 6, filterType: 1, frequencyHz: 4800, qFactor: 150, zeroRawGain: 1500),
+        CustomEQBand(id: 7, filterType: 1, frequencyHz: 7192, qFactor: 200, zeroRawGain: 1500),
+        CustomEQBand(id: 8, filterType: 1, frequencyHz: 9300, qFactor: 220, zeroRawGain: 1500),
+        CustomEQBand(id: 9, filterType: 1, frequencyHz: 13236, qFactor: 200, zeroRawGain: 1500)
+    ])
+
+    public static let aeroCurve = CustomEQCurve(bands: [
+        CustomEQBand(id: 0, filterType: 1, frequencyHz: 69, qFactor: 60),
+        CustomEQBand(id: 1, filterType: 1, frequencyHz: 282, qFactor: 70),
+        CustomEQBand(id: 2, filterType: 1, frequencyHz: 682, qFactor: 80),
+        CustomEQBand(id: 3, filterType: 1, frequencyHz: 1234, qFactor: 90),
+        CustomEQBand(id: 4, filterType: 1, frequencyHz: 2013, qFactor: 100),
+        CustomEQBand(id: 5, filterType: 1, frequencyHz: 3107, qFactor: 140),
+        CustomEQBand(id: 6, filterType: 1, frequencyHz: 4641, qFactor: 150),
+        CustomEQBand(id: 7, filterType: 1, frequencyHz: 6794, qFactor: 200),
+        CustomEQBand(id: 8, filterType: 1, frequencyHz: 9815, qFactor: 220),
+        CustomEQBand(id: 9, filterType: 1, frequencyHz: 14053, qFactor: 200)
     ])
 
     public init(bands: [CustomEQBand]) {
@@ -209,7 +301,7 @@ public struct CustomEQCurve: Equatable, Sendable {
         return bytes
     }
 
-    public static func parse(payload: [UInt8]) -> CustomEQCurve? {
+    public static func parse(payload: [UInt8], zeroRawGain: Int = CustomEQBand.defaultZeroRawGain) -> CustomEQCurve? {
         guard payload.count >= 7, payload.count % 7 == 0 else { return nil }
         let count = payload.count / 7
         var parsed: [CustomEQBand] = []
@@ -225,10 +317,174 @@ public struct CustomEQCurve: Equatable, Sendable {
                 filterType: filterType,
                 frequencyHz: hz,
                 qFactor: q,
-                gainDb: CustomEQBand.gainDb(fromRaw: rawGain)
+                gainDb: CustomEQBand.gainDb(fromRaw: rawGain, zeroRawGain: zeroRawGain),
+                zeroRawGain: zeroRawGain
             ))
         }
         return CustomEQCurve(bands: parsed)
+    }
+}
+
+public struct DeviceModelProfile: Equatable, Sendable {
+    public let id: String
+    public let displayModelCode: String
+    public let ancSubModes: [ANCStrength]
+    public let supportsTransparency: Bool
+    public let supportsGameMode: Bool
+    public let supportsSpatialAudio: Bool
+    public let supportsDualDevice: Bool
+    public let supportsCustomEQ: Bool
+    public let defaultCustomEQ: CustomEQCurve
+    public let eqZeroRawGain: Int
+
+    public init(
+        id: String,
+        displayModelCode: String,
+        ancSubModes: [ANCStrength],
+        supportsTransparency: Bool = true,
+        supportsGameMode: Bool = false,
+        supportsSpatialAudio: Bool = false,
+        supportsDualDevice: Bool = true,
+        supportsCustomEQ: Bool = true,
+        defaultCustomEQ: CustomEQCurve = .defaultTenBand,
+        eqZeroRawGain: Int = CustomEQBand.defaultZeroRawGain
+    ) {
+        self.id = id
+        self.displayModelCode = displayModelCode
+        self.ancSubModes = ancSubModes
+        self.supportsTransparency = supportsTransparency
+        self.supportsGameMode = supportsGameMode
+        self.supportsSpatialAudio = supportsSpatialAudio
+        self.supportsDualDevice = supportsDualDevice
+        self.supportsCustomEQ = supportsCustomEQ
+        self.defaultCustomEQ = defaultCustomEQ
+        self.eqZeroRawGain = eqZeroRawGain
+    }
+}
+
+public enum DeviceCatalog {
+    public static let sonoFlow = DeviceModelProfile(
+        id: "hc905",
+        displayModelCode: "HC905",
+        ancSubModes: [.strong],
+        supportsGameMode: false,
+        supportsSpatialAudio: false,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .defaultTenBand,
+        eqZeroRawGain: 1200
+    )
+
+    public static let sonoFlowSE = DeviceModelProfile(
+        id: "hc306",
+        displayModelCode: "HC306",
+        ancSubModes: [.strong],
+        supportsGameMode: false,
+        supportsSpatialAudio: false,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .sonoFlowSECurve,
+        eqZeroRawGain: 1200
+    )
+
+    public static let sonoFlowS = DeviceModelProfile(
+        id: "hc905s",
+        displayModelCode: "HC905S",
+        ancSubModes: [.strong],
+        supportsGameMode: true,
+        supportsSpatialAudio: true,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .sonoFlowSCurve,
+        eqZeroRawGain: 1500
+    )
+
+    public static let sonoFlowQC30 = DeviceModelProfile(
+        id: "qc30",
+        displayModelCode: "QC30",
+        ancSubModes: [.strong],
+        supportsGameMode: true,
+        supportsSpatialAudio: true,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .sonoFlowSCurve,
+        eqZeroRawGain: 1500
+    )
+
+    public static let aero = DeviceModelProfile(
+        id: "es903",
+        displayModelCode: "ES903",
+        ancSubModes: [.adaptive, .strong, .mild, .wind],
+        supportsGameMode: false,
+        supportsSpatialAudio: true,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .aeroCurve,
+        eqZeroRawGain: 1200
+    )
+
+    public static let evo = DeviceModelProfile(
+        id: "eh902",
+        displayModelCode: "EH902",
+        ancSubModes: [.adaptive, .strong, .mild, .wind],
+        supportsGameMode: false,
+        supportsSpatialAudio: false,
+        supportsDualDevice: true,
+        supportsCustomEQ: true,
+        defaultCustomEQ: .aeroCurve,
+        eqZeroRawGain: 1200
+    )
+
+    public static let comfoBudsPro = DeviceModelProfile(
+        id: "es901",
+        displayModelCode: "ES901",
+        ancSubModes: [.strong, .mild, .wind],
+        supportsGameMode: false,
+        supportsSpatialAudio: true,
+        supportsDualDevice: false,
+        supportsCustomEQ: false,
+        defaultCustomEQ: .defaultTenBand,
+        eqZeroRawGain: 1200
+    )
+
+    public static let aeroQ32 = DeviceModelProfile(
+        id: "q32",
+        displayModelCode: "Q32",
+        ancSubModes: [.strong],
+        supportsGameMode: true,
+        supportsSpatialAudio: true,
+        supportsDualDevice: true,
+        supportsCustomEQ: false,
+        defaultCustomEQ: .defaultTenBand,
+        eqZeroRawGain: 1200
+    )
+
+    public static let q50 = DeviceModelProfile(
+        id: "q50",
+        displayModelCode: "Q50",
+        ancSubModes: [.strong, .mild, .wind],
+        supportsGameMode: true,
+        supportsSpatialAudio: false,
+        supportsDualDevice: true,
+        supportsCustomEQ: false,
+        defaultCustomEQ: .defaultTenBand,
+        eqZeroRawGain: 1200
+    )
+
+    public static func match(deviceName: String) -> DeviceModelProfile {
+        let lower = deviceName.lowercased()
+        if lower.contains("sonoflow") {
+            if lower.contains("qc30") { return sonoFlowQC30 }
+            if lower.contains("se") { return sonoFlowSE }
+            if lower.hasSuffix(" s") || lower.contains("sonoflow s") || lower.contains("pro") { return sonoFlowS }
+            return sonoFlow
+        }
+        if lower.contains("q32") { return aeroQ32 }
+        if lower.contains("aero") { return aero }
+        if lower.contains("evo") { return evo }
+        if lower.contains("comfobuds pro") { return comfoBudsPro }
+        if lower.contains("q50") { return q50 }
+        return sonoFlow
     }
 }
 
@@ -257,6 +513,28 @@ public enum MenuBarDisplayStyle: String, CaseIterable, Identifiable, Sendable {
         case .iconAndBattery: return "settings.menubar.icon_battery"
         case .iconOnly: return "settings.menubar.icon_only"
         }
+    }
+}
+
+public struct SemanticVersion: Comparable, Equatable, Sendable {
+    public let major: Int
+    public let minor: Int
+    public let patch: Int
+
+    public init?(tag: String) {
+        let cleaned = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "v", with: "", options: [.anchored, .caseInsensitive])
+        let parts = cleaned.split(separator: ".").compactMap { Int($0) }
+        guard !parts.isEmpty else { return nil }
+        self.major = parts[0]
+        self.minor = parts.count > 1 ? parts[1] : 0
+        self.patch = parts.count > 2 ? parts[2] : 0
+    }
+
+    public static func < (lhs: SemanticVersion, rhs: SemanticVersion) -> Bool {
+        if lhs.major != rhs.major { return lhs.major < rhs.major }
+        if lhs.minor != rhs.minor { return lhs.minor < rhs.minor }
+        return lhs.patch < rhs.patch
     }
 }
 

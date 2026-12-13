@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "非官方开源工具 · 与 1MORE 无任何关联";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "占用麦克风：%@";
+"audio.output_headphones" = "耳机";
+"audio.output_speakers" = "扬声器";
+"audio.switch_to_speakers" = "切换输出到 Mac 扬声器";
+"audio.switch_to_headphones" = "切换输出到耳机";
+"anc.strength.adaptive" = "自适应";
+"anc.strength.strong" = "深度";
+"anc.strength.mild" = "轻度";
+"anc.strength.wind" = "抗风噪";
+"conn.mode.standard" = "标准";
+"conn.mode.game" = "游戏";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "低延迟游戏模式";
+"settings.spatial_audio" = "空间音频";
+"settings.global_hotkey" = "全局快捷键 (⌥⌘A)";
+"settings.notifications" = "电量与模式通知";
+"update.check" = "检查更新";
+"update.checking" = "检查中…";
+"update.up_to_date" = "已是最新";
+"update.available" = "更新 %@";
+"update.failed" = "重试";
+"notification.battery_low" = "耳机电量低 (%d%%)。";
+"notification.battery_critical" = "耳机电量严重不足 (%d%%)。";
+"notification.mode_changed" = "聆听模式：%@";
+"error.game_mode_failed" = "无法切换游戏模式。";
+"error.spatial_audio_failed" = "无法切换空间音频。";

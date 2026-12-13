@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "Proyecto open-source no oficial · Sin afiliación con 1MORE";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "Usando micro: %@";
+"audio.output_headphones" = "Auriculares";
+"audio.output_speakers" = "Altavoces";
+"audio.switch_to_speakers" = "Cambiar salida a altavoces del Mac";
+"audio.switch_to_headphones" = "Cambiar salida a auriculares";
+"anc.strength.adaptive" = "Adaptativo";
+"anc.strength.strong" = "Fuerte";
+"anc.strength.mild" = "Suave";
+"anc.strength.wind" = "Viento";
+"conn.mode.standard" = "Estándar";
+"conn.mode.game" = "Juego";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "Modo Juego (Baja latencia)";
+"settings.spatial_audio" = "Audio espacial";
+"settings.global_hotkey" = "Atajo (⌥⌘A)";
+"settings.notifications" = "Alertas de batería y modo";
+"update.check" = "Actualizaciones";
+"update.checking" = "Buscando…";
+"update.up_to_date" = "Al día";
+"update.available" = "Nuevo %@";
+"update.failed" = "Reintentar";
+"notification.battery_low" = "Batería baja (%d%%).";
+"notification.battery_critical" = "Batería crítica (%d%%).";
+"notification.mode_changed" = "Modo de escucha: %@";
+"error.game_mode_failed" = "No se pudo cambiar el Modo Juego.";
+"error.spatial_audio_failed" = "No se pudo cambiar el Audio espacial.";

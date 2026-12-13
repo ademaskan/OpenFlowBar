@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "Projet open-source non officiel · Non affilié à 1MORE";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "Micro utilisé par : %@";
+"audio.output_headphones" = "Casque";
+"audio.output_speakers" = "Haut-parleurs";
+"audio.switch_to_speakers" = "Basculer vers les haut-parleurs du Mac";
+"audio.switch_to_headphones" = "Basculer vers le casque";
+"anc.strength.adaptive" = "Adaptatif";
+"anc.strength.strong" = "Fort";
+"anc.strength.mild" = "Doux";
+"anc.strength.wind" = "Vent";
+"conn.mode.standard" = "Standard";
+"conn.mode.game" = "Jeu";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "Mode Jeu (Faible latence)";
+"settings.spatial_audio" = "Audio spatial";
+"settings.global_hotkey" = "Raccourci (⌥⌘A)";
+"settings.notifications" = "Alertes batterie & mode";
+"update.check" = "Mises à jour";
+"update.checking" = "Vérification…";
+"update.up_to_date" = "À jour";
+"update.available" = "MàJ %@";
+"update.failed" = "Réessayer";
+"notification.battery_low" = "Batterie faible (%d%%).";
+"notification.battery_critical" = "Batterie critique (%d%%).";
+"notification.mode_changed" = "Mode d'écoute : %@";
+"error.game_mode_failed" = "Impossible de changer le Mode Jeu.";
+"error.spatial_audio_failed" = "Impossible de changer l'Audio spatial.";

@@ -15,10 +15,13 @@ MACOS_MIN_VERSION=${MACOS_MIN_VERSION:-14.0}
 MENU_BAR_APP=${MENU_BAR_APP:-1}
 SIGNING_MODE=${SIGNING_MODE:-adhoc}
 APP_IDENTITY=${APP_IDENTITY:-}
-MARKETING_VERSION=${MARKETING_VERSION:-1.0.0}
-BUILD_NUMBER=${BUILD_NUMBER:-1}
+MARKETING_VERSION=${MARKETING_VERSION:-1.1.0}
+BUILD_NUMBER=${BUILD_NUMBER:-3}
 
-HOST_ARCH=$(uname -m)
+ARCH_LIST=( ${ARCHES:-} )
+if [[ ${#ARCH_LIST[@]} -eq 0 ]]; then
+  ARCH_LIST=("$(uname -m)")
+fi
 
 # Auto-generate Icon.icns if not yet generated
 if [[ ! -f "$ROOT/Assets/Icon.icns" && -f "$ROOT/Scripts/generate_icon.swift" ]]; then
@@ -28,7 +31,9 @@ if [[ ! -f "$ROOT/Assets/Icon.icns" && -f "$ROOT/Scripts/generate_icon.swift" ]]
   /usr/bin/iconutil -c icns /tmp/OpenFlowBar.iconset -o "$ROOT/Assets/Icon.icns"
 fi
 
-swift build -c "$CONF" --arch "$HOST_ARCH"
+for ARCH in "${ARCH_LIST[@]}"; do
+  swift build -c "$CONF" --arch "$ARCH"
+done
 
 APP="$ROOT/build/${APP_NAME}.app"
 rm -rf "$APP"
@@ -73,17 +78,34 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-BUILD_DIR=".build/${HOST_ARCH}-apple-macosx/${CONF}"
-if [[ ! -f "${BUILD_DIR}/${APP_NAME}" ]]; then
-  BUILD_DIR=".build/${CONF}"
-fi
+BINARIES=()
+FIRST_BUILD_DIR=""
+for ARCH in "${ARCH_LIST[@]}"; do
+  CANDIDATE=".build/${ARCH}-apple-macosx/${CONF}/${APP_NAME}"
+  if [[ ! -f "$CANDIDATE" ]]; then
+    CANDIDATE=".build/${CONF}/${APP_NAME}"
+  fi
+  if [[ ! -f "$CANDIDATE" ]]; then
+    echo "ERROR: Built binary missing for arch ${ARCH} at ${CANDIDATE}" >&2
+    exit 1
+  fi
+  if [[ -z "$FIRST_BUILD_DIR" ]]; then
+    FIRST_BUILD_DIR="$(dirname "$CANDIDATE")"
+  fi
+  BINARIES+=("$CANDIDATE")
+done
 
-cp "${BUILD_DIR}/${APP_NAME}" "$APP/Contents/MacOS/$APP_NAME"
-chmod +x "$APP/Contents/MacOS/$APP_NAME"
+DEST_BIN="$APP/Contents/MacOS/$APP_NAME"
+if [[ ${#BINARIES[@]} -gt 1 ]]; then
+  /usr/bin/lipo -create "${BINARIES[@]}" -output "$DEST_BIN"
+else
+  cp "${BINARIES[0]}" "$DEST_BIN"
+fi
+chmod +x "$DEST_BIN"
 
 # Copy SwiftPM resource bundles (localizations)
 shopt -s nullglob
-for bundle in "${BUILD_DIR}/"*.bundle; do
+for bundle in "${FIRST_BUILD_DIR}/"*.bundle; do
   cp -R "$bundle" "$APP/Contents/Resources/"
 done
 shopt -u nullglob
@@ -117,4 +139,4 @@ fi
 
 codesign "${CODESIGN_ARGS[@]}" --entitlements "$APP_ENTITLEMENTS" "$APP"
 
-echo "Packaged: $APP"
+echo "Packaged: $APP (arches: $(/usr/bin/lipo -archs "$DEST_BIN"))"

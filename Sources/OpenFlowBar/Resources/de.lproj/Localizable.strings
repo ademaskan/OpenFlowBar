@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "Inoffizielles Open-Source-Projekt · Nicht verbunden mit 1MORE";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "Mikrofon genutzt von: %@";
+"audio.output_headphones" = "Kopfhörer";
+"audio.output_speakers" = "Lautsprecher";
+"audio.switch_to_speakers" = "Ausgabe auf Mac-Lautsprecher wechseln";
+"audio.switch_to_headphones" = "Ausgabe auf Kopfhörer wechseln";
+"anc.strength.adaptive" = "Adaptiv";
+"anc.strength.strong" = "Stark";
+"anc.strength.mild" = "Sanft";
+"anc.strength.wind" = "Wind";
+"conn.mode.standard" = "Standard";
+"conn.mode.game" = "Gaming";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "Spielemodus (Geringe Latenz)";
+"settings.spatial_audio" = "3D-Audio";
+"settings.global_hotkey" = "Kurzbefehl (⌥⌘A)";
+"settings.notifications" = "Akku- & Modus-Hinweise";
+"update.check" = "Updates";
+"update.checking" = "Prüfe…";
+"update.up_to_date" = "Aktuell";
+"update.available" = "Update %@";
+"update.failed" = "Erneut";
+"notification.battery_low" = "Akku niedrig (%d%%).";
+"notification.battery_critical" = "Akku kritisch niedrig (%d%%).";
+"notification.mode_changed" = "Hörmodus: %@";
+"error.game_mode_failed" = "Spielemodus konnte nicht geändert werden.";
+"error.spatial_audio_failed" = "3D-Audio konnte nicht geändert werden.";

@@ -4,7 +4,7 @@ import OpenFlowCore
 import ServiceManagement
 
 enum ConnectionStatus: Equatable {
-    case disconnected(String) // localization key
+    case disconnected(String)
     case connecting
     case connected
 
@@ -26,18 +26,25 @@ enum ConnectionStatus: Equatable {
 final class OpenFlowManager: NSObject, ObservableObject {
     @Published var status: ConnectionStatus = .disconnected("status.waiting")
     @Published var deviceName: String = "OpenFlowBar"
+    @Published var modelProfile: DeviceModelProfile = DeviceCatalog.sonoFlow
     @Published var batteryPercent: Int?
     @Published var firmwareVersion: String?
     @Published var listenMode: ListenMode?
+    @Published var ancStrength: ANCStrength = .strong
     @Published var eqPreset: EQPreset?
     @Published var dualDeviceEnabled: Bool?
+    @Published var connectionMode: ConnectionMode?
+    @Published var spatialAudioEnabled: Bool?
     @Published var lastUpdated: Date?
     @Published var isBusy: Bool = false
     @Published var lastError: String?
     @Published var launchAtLogin: Bool = false
     @Published var audioProfile = AudioProfileState()
+    @Published var outputVolume: Double = 0.5
     @Published var customEQ: CustomEQCurve = .defaultTenBand
     @Published var savedEQProfiles: [SavedEQProfile] = []
+    @Published var updateState: UpdateCheckState = .idle
+
     @Published var menuBarStyle: MenuBarDisplayStyle = .iconModeBattery {
         didSet {
             UserDefaults.standard.set(menuBarStyle.rawValue, forKey: Self.menuBarStyleKey)
@@ -48,12 +55,33 @@ final class OpenFlowManager: NSObject, ObservableObject {
             UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
         }
     }
+    @Published var globalHotKeyEnabled: Bool = true {
+        didSet {
+            UserDefaults.standard.set(globalHotKeyEnabled, forKey: Self.hotKeyEnabledKey)
+            syncHotKeyRegistration()
+        }
+    }
+    @Published var notificationsEnabled: Bool = true {
+        didSet {
+            UserDefaults.standard.set(notificationsEnabled, forKey: Self.notificationsEnabledKey)
+            if notificationsEnabled {
+                notificationManager.requestAuthorizationIfNeeded()
+            }
+        }
+    }
 
     private static let savedProfilesKey = "OpenFlowBar.savedEQProfiles"
     private static let menuBarStyleKey = "OpenFlowBar.menuBarStyle"
     private static let languageKey = "OpenFlowBar.language"
+    private static let hotKeyEnabledKey = "OpenFlowBar.hotKeyEnabled"
+    private static let notificationsEnabledKey = "OpenFlowBar.notificationsEnabled"
 
     private let audioMonitor = AudioProfileMonitor()
+    private let hotKeyManager = GlobalHotKeyManager()
+    private let notificationManager = NotificationManager()
+    private let updateChecker = UpdateChecker()
+
+    private let isPreviewMode: Bool
     private var bluetoothDevice: IOBluetoothDevice?
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
     private var connectNotification: IOBluetoothUserNotification?
@@ -64,22 +92,62 @@ final class OpenFlowManager: NSObject, ObservableObject {
     private var frameParser = HeadphoneFrameParser()
     private var userManuallyDisconnected = false
     private var lastRefreshTime: Date = .distantPast
+    private var lastAppInitiatedModeChange: Date = .distantPast
     private var cachedSPPChannelID: BluetoothRFCOMMChannelID?
 
+    var appVersion: String {
+        updateChecker.currentVersionString
+    }
+
     override init() {
+        self.isPreviewMode = false
         super.init()
         loadPreferences()
         refreshLaunchAtLoginState()
         refreshAudioProfile()
+        syncHotKeyRegistration()
         setupNotifications()
         startPollingTimer()
         connectIfAvailable()
+    }
+
+    /// Preview / screenshot-only initializer that does not touch Bluetooth or system audio.
+    init(preview: Bool) {
+        self.isPreviewMode = preview
+        super.init()
+        if preview {
+            self.status = .connected
+            self.deviceName = "1MORE SonoFlow"
+            self.modelProfile = DeviceCatalog.sonoFlow
+            self.batteryPercent = 88
+            self.firmwareVersion = "1.3.0"
+            self.listenMode = .anc
+            self.eqPreset = .studio
+            self.dualDeviceEnabled = true
+            self.outputVolume = 0.72
+            self.audioProfile = AudioProfileState(
+                isHFPMode: false,
+                isHeadphoneDefaultInput: false,
+                isHeadphoneDefaultOutput: true,
+                sampleRateHz: 48000,
+                outputChannels: 2,
+                defaultInputName: "MacBook Pro Microphone",
+                defaultOutputName: "1MORE SonoFlow",
+                outputVolume: 0.72,
+                activeMicApps: []
+            )
+            self.savedEQProfiles = [
+                SavedEQProfile(name: "Gaming", gainsDb: [0.5, 0, -0.5, 0.5, 1.5, 2.0, 2.5, 2.0, 1.0, 0.5]),
+                SavedEQProfile(name: "Movies", gainsDb: [2.0, 1.5, 0.5, 0, 0.5, 1.0, 0.5, 1.0, 1.5, 1.0])
+            ]
+        }
     }
 
     deinit {
         pollTimer?.invalidate()
         connectNotification?.unregister()
         disconnectNotification?.unregister()
+        hotKeyManager.unregister()
         rfcommChannel?.close()
     }
 
@@ -90,6 +158,7 @@ final class OpenFlowManager: NSObject, ObservableObject {
     // MARK: - Public Controls
 
     func connectIfAvailable(force: Bool = false) {
+        guard !isPreviewMode else { return }
         if force {
             userManuallyDisconnected = false
             lastError = nil
@@ -107,7 +176,13 @@ final class OpenFlowManager: NSObject, ObservableObject {
             return
         }
 
-        deviceName = device.name ?? "OpenFlowBar"
+        let name = device.name ?? "OpenFlowBar"
+        deviceName = name
+        let matched = DeviceCatalog.match(deviceName: name)
+        if matched.id != modelProfile.id {
+            modelProfile = matched
+            customEQ = matched.defaultCustomEQ
+        }
         bluetoothDevice = device
 
         guard device.isConnected() else {
@@ -129,6 +204,27 @@ final class OpenFlowManager: NSObject, ObservableObject {
     func refreshAudioProfile() {
         let hint = bluetoothDevice?.name ?? "SonoFlow"
         audioProfile = audioMonitor.inspect(deviceNameHint: hint)
+        if let vol = audioProfile.outputVolume {
+            outputVolume = Double(vol)
+        }
+    }
+
+    func setOutputVolume(_ value: Double) {
+        let clamped = min(max(value, 0.0), 1.0)
+        outputVolume = clamped
+        audioMonitor.setCurrentOutputVolume(Float(clamped))
+    }
+
+    func toggleAudioOutput() {
+        let hint = bluetoothDevice?.name ?? "SonoFlow"
+        if audioProfile.isHeadphoneDefaultOutput {
+            _ = audioMonitor.switchOutputToBuiltInSpeakers()
+        } else {
+            _ = audioMonitor.switchOutputToHeadphones(deviceNameHint: hint)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            self?.refreshAudioProfile()
+        }
     }
 
     func switchToBuiltInMicrophone() {
@@ -147,6 +243,7 @@ final class OpenFlowManager: NSObject, ObservableObject {
     }
 
     func refreshAll(force: Bool = false) {
+        guard !isPreviewMode else { return }
         refreshAudioProfile()
         guard rfcommChannel?.isOpen() == true else {
             connectIfAvailable(force: force)
@@ -156,30 +253,85 @@ final class OpenFlowManager: NSObject, ObservableObject {
             return
         }
         lastRefreshTime = Date()
-        sendSequenced([
-            (.batteryAndVersion, []),
-            (.getListenMode, []),
-            (.getEQPreset, []),
-            (.getDualDevice, []),
-            (.getEQParameters, customEQ.encodeReadPayload())
-        ])
+        sendSequenced(buildInitialReadQueue(includeHandshake: false))
     }
 
-    func setListenMode(_ mode: ListenMode) {
+    func cycleListenMode(viaHotKey: Bool = false) {
+        guard rfcommChannel?.isOpen() == true else {
+            connectIfAvailable(force: true)
+            return
+        }
+        let next = (listenMode ?? .off).nextCycled
+        setListenMode(next, notify: viaHotKey)
+    }
+
+    func setListenMode(_ mode: ListenMode, notify: Bool = false) {
         guard rfcommChannel?.isOpen() == true else {
             connectIfAvailable(force: true)
             return
         }
         let previous = listenMode
+        lastAppInitiatedModeChange = Date()
         listenMode = mode
         lastError = nil
-        sendFrame(command: .setListenMode, payload: [mode.rawValue])
+
+        let wireByte: UInt8 = (mode == .anc) ? ancStrength.rawValue : mode.rawValue
+        sendFrame(command: .setListenMode, payload: [wireByte])
+
+        if notify {
+            notificationManager.notifyModeChanged(
+                deviceName: deviceName,
+                modeTitle: t(mode.localizationKey),
+                enabled: notificationsEnabled,
+                language: language
+            )
+        }
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
             guard let self, self.rfcommChannel?.isOpen() == true else { return }
             self.sendFrame(command: .getListenMode)
             if self.listenMode == nil {
                 self.listenMode = previous
             }
+        }
+    }
+
+    func setANCStrength(_ strength: ANCStrength) {
+        guard rfcommChannel?.isOpen() == true else {
+            connectIfAvailable(force: true)
+            return
+        }
+        ancStrength = strength
+        listenMode = .anc
+        lastAppInitiatedModeChange = Date()
+        lastError = nil
+        sendFrame(command: .setListenMode, payload: [strength.rawValue])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.rfcommChannel?.isOpen() == true else { return }
+            self.sendFrame(command: .getListenMode)
+        }
+    }
+
+    func setGameMode(_ enabled: Bool) {
+        guard modelProfile.supportsGameMode, rfcommChannel?.isOpen() == true else { return }
+        let target: ConnectionMode = enabled ? .game : .standard
+        connectionMode = target
+        lastError = nil
+        sendFrame(command: .setConnectionMode, payload: [target.rawValue])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.rfcommChannel?.isOpen() == true else { return }
+            self.sendFrame(command: .getConnectionMode)
+        }
+    }
+
+    func setSpatialAudio(_ enabled: Bool) {
+        guard modelProfile.supportsSpatialAudio, rfcommChannel?.isOpen() == true else { return }
+        spatialAudioEnabled = enabled
+        lastError = nil
+        sendFrame(command: .setSpatialAudio, payload: [enabled ? 0x01 : 0x00])
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.rfcommChannel?.isOpen() == true else { return }
+            self.sendFrame(command: .getSpatialAudio)
         }
     }
 
@@ -265,7 +417,51 @@ final class OpenFlowManager: NSObject, ObservableObject {
         }
     }
 
+    func checkForUpdates() {
+        guard updateState != .checking else { return }
+        updateState = .checking
+        Task {
+            let result = await updateChecker.checkForUpdate()
+            self.updateState = result
+        }
+    }
+
     // MARK: - Private Setup & Preferences
+
+    private func buildInitialReadQueue(includeHandshake: Bool) -> [(HeadphoneCommand, [UInt8])] {
+        var queue: [(HeadphoneCommand, [UInt8])] = []
+        if includeHandshake {
+            queue.append((.handshake, [0x01]))
+        }
+        queue.append((.batteryAndVersion, []))
+        queue.append((.getListenMode, []))
+        queue.append((.getEQPreset, []))
+        if modelProfile.supportsDualDevice {
+            queue.append((.getDualDevice, []))
+        }
+        if modelProfile.supportsGameMode {
+            queue.append((.getConnectionMode, []))
+        }
+        if modelProfile.supportsSpatialAudio {
+            queue.append((.getSpatialAudio, []))
+        }
+        if modelProfile.supportsCustomEQ {
+            queue.append((.getEQParameters, customEQ.encodeReadPayload()))
+        }
+        return queue
+    }
+
+    private func syncHotKeyRegistration() {
+        if globalHotKeyEnabled {
+            hotKeyManager.register { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.cycleListenMode(viaHotKey: true)
+                }
+            }
+        } else {
+            hotKeyManager.unregister()
+        }
+    }
 
     private func scheduleCustomEQWrite(delay: TimeInterval) {
         customEQWriteWorkItem?.cancel()
@@ -304,6 +500,12 @@ final class OpenFlowManager: NSObject, ObservableObject {
         if let rawLang = UserDefaults.standard.string(forKey: Self.languageKey),
            let lang = AppLanguage(rawValue: rawLang) {
             language = lang
+        }
+        if UserDefaults.standard.object(forKey: Self.hotKeyEnabledKey) != nil {
+            globalHotKeyEnabled = UserDefaults.standard.bool(forKey: Self.hotKeyEnabledKey)
+        }
+        if UserDefaults.standard.object(forKey: Self.notificationsEnabledKey) != nil {
+            notificationsEnabled = UserDefaults.standard.bool(forKey: Self.notificationsEnabledKey)
         }
         if let data = UserDefaults.standard.data(forKey: Self.savedProfilesKey),
            let profiles = try? JSONDecoder().decode([SavedEQProfile].self, from: data) {
@@ -352,7 +554,7 @@ final class OpenFlowManager: NSObject, ObservableObject {
 
     private func startPollingTimer() {
         pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 25.0, repeats: true) { [weak self] _ in
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 20.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.refreshAudioProfile()
@@ -410,7 +612,6 @@ final class OpenFlowManager: NSObject, ObservableObject {
         }
         let sppUUID = IOBluetoothSDPUUID(uuid16: 0x1101)
 
-        // Priority 1: Exact SPP ServiceClassID (0x1101), never OTA channel
         for svc in services {
             var chID: BluetoothRFCOMMChannelID = 0
             guard svc.getRFCOMMChannelID(&chID) == kIOReturnSuccess, chID != 0 else { continue }
@@ -424,7 +625,6 @@ final class OpenFlowManager: NSObject, ObservableObject {
             }
         }
 
-        // Priority 2: Explicitly named SPP service, excluding OTA
         for svc in services {
             var chID: BluetoothRFCOMMChannelID = 0
             guard svc.getRFCOMMChannelID(&chID) == kIOReturnSuccess, chID != 0 else { continue }
@@ -434,7 +634,6 @@ final class OpenFlowManager: NSObject, ObservableObject {
             }
         }
 
-        // Priority 3: Generic SPP match excluding OTA
         if let sppUUID {
             for svc in services {
                 var chID: BluetoothRFCOMMChannelID = 0
@@ -488,6 +687,8 @@ final class OpenFlowManager: NSObject, ObservableObject {
         listenMode = nil
         eqPreset = nil
         dualDeviceEnabled = nil
+        connectionMode = nil
+        spatialAudioEnabled = nil
     }
 
     // MARK: - Frame I/O
@@ -523,11 +724,30 @@ final class OpenFlowManager: NSObject, ObservableObject {
             if let info = DeviceBatteryInfo.parse(payload: frame.payload) {
                 batteryPercent = info.batteryPercent
                 firmwareVersion = info.firmwareVersion
+                notificationManager.checkBattery(
+                    info.batteryPercent,
+                    deviceName: deviceName,
+                    enabled: notificationsEnabled,
+                    language: language
+                )
             }
 
         case .getListenMode:
             if let first = frame.payload.first, let mode = ListenMode(protocolByte: first) {
+                let previousMode = listenMode
+                if let strength = ANCStrength(rawValue: first) {
+                    ancStrength = strength
+                }
                 listenMode = mode
+                if let previousMode, previousMode != mode,
+                   Date().timeIntervalSince(lastAppInitiatedModeChange) > 2.5 {
+                    notificationManager.notifyModeChanged(
+                        deviceName: deviceName,
+                        modeTitle: t(mode.localizationKey),
+                        enabled: notificationsEnabled,
+                        language: language
+                    )
+                }
             }
 
         case .setListenMode:
@@ -553,7 +773,7 @@ final class OpenFlowManager: NSObject, ObservableObject {
             }
 
         case .getEQParameters:
-            if let parsed = CustomEQCurve.parse(payload: frame.payload) {
+            if let parsed = CustomEQCurve.parse(payload: frame.payload, zeroRawGain: modelProfile.eqZeroRawGain) {
                 customEQ = parsed
             }
 
@@ -574,8 +794,27 @@ final class OpenFlowManager: NSObject, ObservableObject {
                 sendFrame(command: .getDualDevice)
             }
 
-        case .getConnectionMode, .setConnectionMode:
-            break
+        case .getConnectionMode:
+            if let first = frame.payload.first, let mode = ConnectionMode(rawValue: first) {
+                connectionMode = mode
+            }
+
+        case .setConnectionMode:
+            if let ack = frame.payload.first, ack == 0x00 {
+                lastError = t("error.game_mode_failed")
+                sendFrame(command: .getConnectionMode)
+            }
+
+        case .getSpatialAudio:
+            if let first = frame.payload.first {
+                spatialAudioEnabled = (first == 0x01)
+            }
+
+        case .setSpatialAudio:
+            if let ack = frame.payload.first, ack == 0x00 {
+                lastError = t("error.spatial_audio_failed")
+                sendFrame(command: .getSpatialAudio)
+            }
         }
     }
 }
@@ -590,14 +829,7 @@ extension OpenFlowManager: IOBluetoothRFCOMMChannelDelegate {
                 self.frameParser.reset()
                 self.status = .connected
                 self.lastError = nil
-                self.sendSequenced([
-                    (.handshake, [0x01]),
-                    (.batteryAndVersion, []),
-                    (.getListenMode, []),
-                    (.getEQPreset, []),
-                    (.getDualDevice, []),
-                    (.getEQParameters, self.customEQ.encodeReadPayload())
-                ])
+                self.sendSequenced(self.buildInitialReadQueue(includeHandshake: true))
             } else {
                 self.rfcommChannel = nil
                 self.cachedSPPChannelID = nil

@@ -96,4 +96,23 @@ final class HeadphoneProtocolTests: XCTestCase {
         XCTAssertEqual(roundTrip?.bands[0].gainDb, 2.5)
         XCTAssertEqual(roundTrip?.bands[9].gainDb, -1.5)
     }
+
+    func testDeviceCatalogMatchesModels() {
+        XCTAssertEqual(DeviceCatalog.match(deviceName: "1MORE SonoFlow").id, "hc905")
+        XCTAssertFalse(DeviceCatalog.match(deviceName: "1MORE SonoFlow").supportsGameMode)
+
+        XCTAssertEqual(DeviceCatalog.match(deviceName: "1MORE SonoFlow S").id, "hc905s")
+        XCTAssertTrue(DeviceCatalog.match(deviceName: "1MORE SonoFlow S").supportsGameMode)
+        XCTAssertTrue(DeviceCatalog.match(deviceName: "1MORE SonoFlow S").supportsSpatialAudio)
+
+        XCTAssertEqual(DeviceCatalog.match(deviceName: "1MORE SonoFlow SE").id, "hc306")
+        XCTAssertEqual(DeviceCatalog.match(deviceName: "1MORE Aero").ancSubModes, [.adaptive, .strong, .mild, .wind])
+        XCTAssertEqual(DeviceCatalog.match(deviceName: "1MORE AERO Q32").id, "q32")
+    }
+
+    func testSemanticVersionComparison() {
+        XCTAssertTrue(SemanticVersion(tag: "v1.0.1")! < SemanticVersion(tag: "v1.1.0")!)
+        XCTAssertTrue(SemanticVersion(tag: "1.1.0")! < SemanticVersion(tag: "v2.0.0")!)
+        XCTAssertEqual(SemanticVersion(tag: "v1.1.0"), SemanticVersion(tag: "1.1.0"))
+    }
 }

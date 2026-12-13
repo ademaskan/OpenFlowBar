@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   publish-release:
-    name: Build & Publish GitHub Release
+    name: Build Universal Binary & Publish Release
     runs-on: macos-15
 
     steps:
@@ -20,7 +20,7 @@ jobs:
       - name: Run unit tests
         run: swift test
 
-      - name: Build & package release zip
+      - name: Build & package universal release zip
         run: ./Scripts/release_zip.sh
 
       - name: Create or update GitHub Release
@@ -28,7 +28,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          ZIP_FILE=$(ls dist/*.zip | head -n 1)
+          ZIP_FILE=$(ls dist/*universal*.zip dist/*.zip 2>/dev/null | head -n 1)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP_FILE" --clobber
           else

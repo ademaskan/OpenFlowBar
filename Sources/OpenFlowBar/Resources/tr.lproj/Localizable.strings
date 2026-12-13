@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "Resmi olmayan açık kaynak proje · 1MORE ile bağlantısızdır";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "Mikrofonu kullanan: %@";
+"audio.output_headphones" = "Kulaklık";
+"audio.output_speakers" = "Hoparlör";
+"audio.switch_to_speakers" = "Ses çıkışını Mac hoparlörüne al";
+"audio.switch_to_headphones" = "Ses çıkışını kulaklığa al";
+"anc.strength.adaptive" = "Uyarlanabilir";
+"anc.strength.strong" = "Güçlü";
+"anc.strength.mild" = "Hafif";
+"anc.strength.wind" = "Rüzgar";
+"conn.mode.standard" = "Standart";
+"conn.mode.game" = "Oyun";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "Düşük Gecikme (Oyun)";
+"settings.spatial_audio" = "Uzamsal Ses";
+"settings.global_hotkey" = "Kısayol (⌥⌘A)";
+"settings.notifications" = "Pil ve Mod Bildirimleri";
+"update.check" = "Güncelleme";
+"update.checking" = "Kontrol…";
+"update.up_to_date" = "Güncel";
+"update.available" = "Yeni: %@";
+"update.failed" = "Tekrar Dene";
+"notification.battery_low" = "Pil seviyesi düşük (%%%d).";
+"notification.battery_critical" = "Pil kritik seviyede (%%%d).";
+"notification.mode_changed" = "Dinleme Modu: %@";
+"error.game_mode_failed" = "Oyun modu değiştirilemedi.";
+"error.spatial_audio_failed" = "Uzamsal ses değiştirilemedi.";

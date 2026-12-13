@@ -1,12 +1,18 @@
+import AppKit
+import AudioToolbox
 import CoreAudio
 import Foundation
 
 struct AudioProfileState: Equatable {
     var isHFPMode: Bool = false
     var isHeadphoneDefaultInput: Bool = false
+    var isHeadphoneDefaultOutput: Bool = false
     var sampleRateHz: Double?
     var outputChannels: Int?
     var defaultInputName: String?
+    var defaultOutputName: String?
+    var outputVolume: Float?
+    var activeMicApps: [String] = []
 
     func badgeText(language: AppLanguage) -> String? {
         if isHFPMode {
@@ -15,9 +21,9 @@ struct AudioProfileState: Equatable {
         if let sr = sampleRateHz, sr > 0 {
             let khz = sr / 1000.0
             let formatted = khz.truncatingRemainder(dividingBy: 1) == 0
-                ? String(format: "%.0f kHz", khz)
-                : String(format: "%.1f kHz", khz)
-            return "A2DP · \(formatted)"
+                ? String(format: "%.0fk", khz)
+                : String(format: "%.1fk", khz)
+            return "A2DP \(formatted)"
         }
         return nil
     }
@@ -28,12 +34,22 @@ final class AudioProfileMonitor {
         var state = AudioProfileState()
         let devices = allAudioDeviceIDs()
 
-        if let defaultInput = defaultInputDeviceID() {
+        if let defaultInput = defaultDeviceID(selector: kAudioHardwarePropertyDefaultInputDevice) {
             let inputName = deviceName(for: defaultInput)
             state.defaultInputName = inputName
             if let inputName, inputName.localizedCaseInsensitiveContains(deviceNameHint) {
                 state.isHeadphoneDefaultInput = true
             }
+        }
+
+        let defaultOutput = defaultDeviceID(selector: kAudioHardwarePropertyDefaultOutputDevice)
+        if let defaultOutput {
+            let outputName = deviceName(for: defaultOutput)
+            state.defaultOutputName = outputName
+            if let outputName, outputName.localizedCaseInsensitiveContains(deviceNameHint) {
+                state.isHeadphoneDefaultOutput = true
+            }
+            state.outputVolume = readVolume(for: defaultOutput)
         }
 
         for id in devices {
@@ -49,11 +65,58 @@ final class AudioProfileMonitor {
                 if outChannels == 1 || (sampleRate ?? 48000) <= 24000 {
                     state.isHFPMode = true
                 }
+                if state.isHeadphoneDefaultOutput {
+                    state.outputVolume = readVolume(for: id) ?? state.outputVolume
+                }
                 break
             }
         }
 
+        if state.isHFPMode {
+            state.activeMicApps = detectActiveMicAppNames()
+        }
+
         return state
+    }
+
+    @discardableResult
+    func setCurrentOutputVolume(_ volume: Float) -> Bool {
+        guard let outputID = defaultDeviceID(selector: kAudioHardwarePropertyDefaultOutputDevice) else {
+            return false
+        }
+        return writeVolume(volume, for: outputID)
+    }
+
+    @discardableResult
+    func switchOutputToHeadphones(deviceNameHint: String) -> Bool {
+        for id in allAudioDeviceIDs() {
+            guard channelCount(for: id, scope: kAudioDevicePropertyScopeOutput) > 0,
+                  let name = deviceName(for: id),
+                  name.localizedCaseInsensitiveContains(deviceNameHint) else {
+                continue
+            }
+            return setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice)
+        }
+        return false
+    }
+
+    @discardableResult
+    func switchOutputToBuiltInSpeakers() -> Bool {
+        let devices = allAudioDeviceIDs()
+        for id in devices {
+            guard channelCount(for: id, scope: kAudioDevicePropertyScopeOutput) > 0 else { continue }
+            if transportType(for: id) == kAudioDeviceTransportTypeBuiltIn {
+                return setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice)
+            }
+        }
+        for id in devices {
+            guard channelCount(for: id, scope: kAudioDevicePropertyScopeOutput) > 0 else { continue }
+            let t = transportType(for: id)
+            if t != kAudioDeviceTransportTypeBluetooth && t != kAudioDeviceTransportTypeBluetoothLE {
+                return setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice)
+            }
+        }
+        return false
     }
 
     @discardableResult
@@ -81,21 +144,158 @@ final class AudioProfileMonitor {
             }
         }
 
-        guard var newInput = targetID else { return false }
-        var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+        guard let newInput = targetID else { return false }
+        return setDefaultDevice(newInput, selector: kAudioHardwarePropertyDefaultInputDevice)
+    }
+
+    // MARK: - Active Mic App Detection
+
+    private func detectActiveMicAppNames() -> [String] {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyProcessObjectList,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
-        let status = AudioObjectSetPropertyData(
-            AudioObjectID(kAudioObjectSystemObject),
-            &address,
-            0,
-            nil,
-            UInt32(MemoryLayout<AudioDeviceID>.size),
-            &newInput
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size) == noErr,
+              size > 0 else {
+            return []
+        }
+        let count = Int(size) / MemoryLayout<AudioObjectID>.size
+        var processObjects = [AudioObjectID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &processObjects) == noErr else {
+            return []
+        }
+
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        var names: [String] = []
+        var seen = Set<String>()
+
+        for procObj in processObjects {
+            var isInputRunning: UInt32 = 0
+            var u32Size = UInt32(MemoryLayout<UInt32>.size)
+            var inAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyIsRunningInput,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            guard AudioObjectGetPropertyData(procObj, &inAddr, 0, nil, &u32Size, &isInputRunning) == noErr,
+                  isInputRunning != 0 else {
+                continue
+            }
+
+            var pid: pid_t = 0
+            var pidSize = UInt32(MemoryLayout<pid_t>.size)
+            var pidAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyPID,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            _ = AudioObjectGetPropertyData(procObj, &pidAddr, 0, nil, &pidSize, &pid)
+            if pid == ownPID { continue }
+
+            var bundleCF: Unmanaged<CFString>?
+            var bundleSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var bundleAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioProcessPropertyBundleID,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var bundleID = ""
+            if AudioObjectGetPropertyData(procObj, &bundleAddr, 0, nil, &bundleSize, &bundleCF) == noErr,
+               let cfStr = bundleCF?.takeUnretainedValue() {
+                bundleID = cfStr as String
+            }
+
+            let displayName = friendlyAppName(pid: pid, bundleID: bundleID)
+            if !displayName.isEmpty && !seen.contains(displayName) {
+                seen.insert(displayName)
+                names.append(displayName)
+            }
+        }
+
+        return names
+    }
+
+    private func friendlyAppName(pid: pid_t, bundleID: String) -> String {
+        if pid > 0, let running = NSRunningApplication(processIdentifier: pid),
+           let localized = running.localizedName, !localized.isEmpty {
+            return localized
+        }
+        let lower = bundleID.lowercased()
+        if lower.contains("steam") { return "Steam" }
+        if lower.contains("discord") { return "Discord" }
+        if lower.contains("chrome") { return "Chrome" }
+        if lower.contains("teams") { return "Microsoft Teams" }
+        if lower.contains("zoom") { return "Zoom" }
+        if !bundleID.isEmpty {
+            let last = bundleID.split(separator: ".").last.map(String.init) ?? bundleID
+            if last.lowercased() == "helper" {
+                let parts = bundleID.split(separator: ".")
+                if parts.count >= 2 {
+                    return String(parts[parts.count - 2]).capitalized
+                }
+            }
+            return last
+        }
+        return ""
+    }
+
+    // MARK: - CoreAudio Helpers
+
+    private func readVolume(for deviceID: AudioDeviceID) -> Float? {
+        var volume: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
         )
-        return status == noErr
+        if AudioObjectHasProperty(deviceID, &address),
+           AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &volume) == noErr {
+            return min(max(volume, 0), 1)
+        }
+
+        for element: UInt32 in [0, 1, 2] {
+            var scalarAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: element
+            )
+            if AudioObjectHasProperty(deviceID, &scalarAddr),
+               AudioObjectGetPropertyData(deviceID, &scalarAddr, 0, nil, &size, &volume) == noErr {
+                return min(max(volume, 0), 1)
+            }
+        }
+        return nil
+    }
+
+    private func writeVolume(_ volume: Float, for deviceID: AudioDeviceID) -> Bool {
+        var clamped = Float32(min(max(volume, 0), 1))
+        let size = UInt32(MemoryLayout<Float32>.size)
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        if AudioObjectHasProperty(deviceID, &address),
+           AudioObjectSetPropertyData(deviceID, &address, 0, nil, size, &clamped) == noErr {
+            return true
+        }
+
+        var wroteAny = false
+        for element: UInt32 in [0, 1, 2] {
+            var scalarAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioDevicePropertyScopeOutput,
+                mElement: element
+            )
+            if AudioObjectHasProperty(deviceID, &scalarAddr),
+               AudioObjectSetPropertyData(deviceID, &scalarAddr, 0, nil, size, &clamped) == noErr {
+                wroteAny = true
+            }
+        }
+        return wroteAny
     }
 
     private func allAudioDeviceIDs() -> [AudioDeviceID] {
@@ -117,9 +317,9 @@ final class AudioProfileMonitor {
         return ids
     }
 
-    private func defaultInputDeviceID() -> AudioDeviceID? {
+    private func defaultDeviceID(selector: AudioObjectPropertySelector) -> AudioDeviceID? {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mSelector: selector,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
@@ -130,6 +330,23 @@ final class AudioProfileMonitor {
             return nil
         }
         return deviceID
+    }
+
+    private func setDefaultDevice(_ deviceID: AudioDeviceID, selector: AudioObjectPropertySelector) -> Bool {
+        var mutable = deviceID
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        return AudioObjectSetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address,
+            0,
+            nil,
+            UInt32(MemoryLayout<AudioDeviceID>.size),
+            &mutable
+        ) == noErr
     }
 
     private func deviceName(for id: AudioDeviceID) -> String? {

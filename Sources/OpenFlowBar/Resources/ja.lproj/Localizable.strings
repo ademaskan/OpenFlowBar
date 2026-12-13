@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "非公式オープンソースツール · 1MORE とは無関係です";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "マイク使用中: %@";
+"audio.output_headphones" = "ヘッドホン";
+"audio.output_speakers" = "スピーカー";
+"audio.switch_to_speakers" = "出力を Mac スピーカーへ切替";
+"audio.switch_to_headphones" = "出力をヘッドホンへ切替";
+"anc.strength.adaptive" = "アダプティブ";
+"anc.strength.strong" = "強力";
+"anc.strength.mild" = "マイルド";
+"anc.strength.wind" = "風切り音低減";
+"conn.mode.standard" = "標準";
+"conn.mode.game" = "ゲーム";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "低遅延ゲームモード";
+"settings.spatial_audio" = "空間オーディオ";
+"settings.global_hotkey" = "ショートカット (⌥⌘A)";
+"settings.notifications" = "電池・モード通知";
+"update.check" = "アップデート";
+"update.checking" = "確認中…";
+"update.up_to_date" = "最新です";
+"update.available" = "更新 %@";
+"update.failed" = "再試行";
+"notification.battery_low" = "バッテリー残量が低下しています (%d%%)。";
+"notification.battery_critical" = "バッテリー残量がわずかです (%d%%)。";
+"notification.mode_changed" = "リスニングモード: %@";
+"error.game_mode_failed" = "ゲームモードを変更できませんでした。";
+"error.spatial_audio_failed" = "空間オーディオを変更できませんでした。";

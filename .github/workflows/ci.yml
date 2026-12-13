@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build, Test & Package (macOS arm64)
+    name: Build, Test & Package (Universal macOS)
     runs-on: macos-15
 
     steps:
@@ -27,13 +27,18 @@ jobs:
       - name: Run unit tests
         run: swift test
 
-      - name: Build & package release archive
+      - name: Build & package universal release archive
         run: ./Scripts/release_zip.sh
 
-      - name: Verify app bundle & localizations
+      - name: Verify Universal Binary & localizations
         run: |
           APP="build/OpenFlowBar.app"
-          test -x "$APP/Contents/MacOS/OpenFlowBar"
+          BIN="$APP/Contents/MacOS/OpenFlowBar"
+          test -x "$BIN"
+          ARCHS=$(lipo -archs "$BIN")
+          echo "Architectures: $ARCHS"
+          echo "$ARCHS" | grep -q "arm64"
+          echo "$ARCHS" | grep -q "x86_64"
           test -f "$APP/Contents/Resources/Icon.icns"
           BUNDLE="$APP/Contents/Resources/OpenFlowBar_OpenFlowBar.bundle"
           test -d "$BUNDLE"
@@ -42,9 +47,9 @@ jobs:
           done
           codesign -dv --verbose=2 "$APP"
 
-      - name: Upload build artifact
+      - name: Upload universal build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OpenFlowBar-macos-arm64
+          name: OpenFlowBar-macos-universal
           path: dist/*.zip
           retention-days: 7

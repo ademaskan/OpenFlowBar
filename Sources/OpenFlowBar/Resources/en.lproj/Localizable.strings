@@ -78,3 +78,31 @@
 
 /* Footer Disclaimer */
 "disclaimer.unofficial" = "Unofficial open-source controller · Not affiliated with 1MORE";
+
+/* v1.1.0 Additions */
+"audio.mic_using_apps" = "Using mic: %@";
+"audio.output_headphones" = "Headphones";
+"audio.output_speakers" = "Speakers";
+"audio.switch_to_speakers" = "Switch output to Mac Speakers";
+"audio.switch_to_headphones" = "Switch output to Headphones";
+"anc.strength.adaptive" = "Adaptive";
+"anc.strength.strong" = "Strong";
+"anc.strength.mild" = "Mild";
+"anc.strength.wind" = "Wind";
+"conn.mode.standard" = "Standard";
+"conn.mode.game" = "Game";
+"conn.mode.ldac" = "LDAC";
+"settings.game_mode" = "Low-Latency Game Mode";
+"settings.spatial_audio" = "Spatial Audio";
+"settings.global_hotkey" = "Shortcut (⌥⌘A)";
+"settings.notifications" = "Battery & Mode Alerts";
+"update.check" = "Updates";
+"update.checking" = "Checking…";
+"update.up_to_date" = "Up to date";
+"update.available" = "Update %@";
+"update.failed" = "Retry";
+"notification.battery_low" = "Battery is low (%d%%).";
+"notification.battery_critical" = "Battery critically low (%d%%).";
+"notification.mode_changed" = "Listening Mode: %@";
+"error.game_mode_failed" = "Could not change Game Mode.";
+"error.spatial_audio_failed" = "Could not change Spatial Audio.";

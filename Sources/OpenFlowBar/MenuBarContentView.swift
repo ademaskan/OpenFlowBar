@@ -3,7 +3,7 @@ import OpenFlowCore
 import SwiftUI
 
 struct MenuBarContentView: View {
-    private enum EQTab: CaseIterable {
+    enum EQTab: CaseIterable {
         case presets
         case custom
 
@@ -17,7 +17,12 @@ struct MenuBarContentView: View {
 
     @ObservedObject var manager: OpenFlowManager
     @State private var pendingDualDeviceTarget: Bool?
-    @State private var selectedEQTab: EQTab = .presets
+    @State private var selectedEQTab: EQTab
+
+    init(manager: OpenFlowManager, initialEQTab: EQTab = .presets) {
+        self.manager = manager
+        self._selectedEQTab = State(initialValue: initialEQTab)
+    }
 
     private let eqColumns = [
         GridItem(.flexible(), spacing: 6),
@@ -26,7 +31,7 @@ struct MenuBarContentView: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 11) {
             headerSection
 
             if let error = manager.lastError {
@@ -34,6 +39,8 @@ struct MenuBarContentView: View {
             }
 
             if manager.status.isConnected {
+                Divider()
+                audioOutputStrip
                 Divider()
                 listenModeSection
                 Divider()
@@ -49,10 +56,10 @@ struct MenuBarContentView: View {
             footerSection
         }
         .padding(14)
-        .frame(width: 344)
+        .frame(width: 348)
         .onAppear {
             manager.refreshAll()
-            if manager.eqPreset == .custom {
+            if manager.eqPreset == .custom && manager.modelProfile.supportsCustomEQ {
                 selectedEQTab = .custom
             }
         }
@@ -84,6 +91,7 @@ struct MenuBarContentView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                 }
             }
 
@@ -155,6 +163,54 @@ struct MenuBarContentView: View {
         return .green
     }
 
+    // MARK: - Audio Output & Volume
+
+    private var audioOutputStrip: some View {
+        HStack(spacing: 8) {
+            Image(systemName: volumeSymbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+
+            Slider(
+                value: Binding(
+                    get: { manager.outputVolume },
+                    set: { manager.setOutputVolume($0) }
+                ),
+                in: 0...1
+            )
+            .controlSize(.small)
+
+            Button {
+                manager.toggleAudioOutput()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: manager.audioProfile.isHeadphoneDefaultOutput ? "headphones" : "laptopcomputer")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(manager.t(manager.audioProfile.isHeadphoneDefaultOutput ? "audio.output_headphones" : "audio.output_speakers"))
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule()
+                        .fill(manager.audioProfile.isHeadphoneDefaultOutput ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.07))
+                )
+                .foregroundStyle(manager.audioProfile.isHeadphoneDefaultOutput ? Color.accentColor : Color.primary)
+            }
+            .buttonStyle(.plain)
+            .help(manager.t(manager.audioProfile.isHeadphoneDefaultOutput ? "audio.switch_to_speakers" : "audio.switch_to_headphones"))
+        }
+    }
+
+    private var volumeSymbol: String {
+        if manager.outputVolume <= 0.01 { return "speaker.slash.fill" }
+        if manager.outputVolume < 0.35 { return "speaker.wave.1.fill" }
+        if manager.outputVolume < 0.70 { return "speaker.wave.2.fill" }
+        return "speaker.wave.3.fill"
+    }
+
     // MARK: - Listen Mode
 
     private var listenModeSection: some View {
@@ -192,6 +248,30 @@ struct MenuBarContentView: View {
                     .buttonStyle(.plain)
                 }
             }
+
+            if manager.listenMode == .anc && manager.modelProfile.ancSubModes.count > 1 {
+                HStack(spacing: 5) {
+                    ForEach(manager.modelProfile.ancSubModes) { strength in
+                        let isActive = manager.ancStrength == strength
+                        Button {
+                            manager.setANCStrength(strength)
+                        } label: {
+                            Text(manager.t(strength.localizationKey))
+                                .font(.caption2.weight(isActive ? .semibold : .regular))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 4)
+                                .background(
+                                    Capsule()
+                                        .fill(isActive ? Color.accentColor.opacity(0.22) : Color.primary.opacity(0.05))
+                                )
+                                .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
         }
     }
 
@@ -216,6 +296,15 @@ struct MenuBarContentView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !manager.audioProfile.activeMicApps.isEmpty {
+                let appList = manager.audioProfile.activeMicApps.joined(separator: ", ")
+                Text(L10n.format("audio.mic_using_apps", language: manager.language, appList))
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Button {
                 manager.switchToBuiltInMicrophone()
             } label: {
@@ -250,16 +339,18 @@ struct MenuBarContentView: View {
                 }
             }
 
-            Picker("", selection: $selectedEQTab) {
-                ForEach(EQTab.allCases, id: \.self) { tab in
-                    Text(manager.t(tab.localizationKey)).tag(tab)
+            if manager.modelProfile.supportsCustomEQ {
+                Picker("", selection: $selectedEQTab) {
+                    ForEach(EQTab.allCases, id: \.self) { tab in
+                        Text(manager.t(tab.localizationKey)).tag(tab)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
 
-            if selectedEQTab == .presets {
+            if selectedEQTab == .presets || !manager.modelProfile.supportsCustomEQ {
                 LazyVGrid(columns: eqColumns, spacing: 6) {
                     ForEach(EQPreset.selectablePresets) { preset in
                         let isSelected = manager.eqPreset == preset
@@ -291,51 +382,85 @@ struct MenuBarContentView: View {
     // MARK: - Settings
 
     private var settingsSection: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(manager.t("settings.dual_device"))
+        VStack(alignment: .leading, spacing: 8) {
+            if manager.modelProfile.supportsGameMode {
+                HStack {
+                    Text(manager.t("settings.game_mode"))
                         .font(.callout)
-                    Text(manager.t("settings.dual_device_subtitle"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { manager.connectionMode == .game },
+                        set: { manager.setGameMode($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 }
-                Spacer()
-                Toggle("", isOn: Binding(
-                    get: { manager.dualDeviceEnabled ?? false },
-                    set: { newValue in
-                        if newValue != (manager.dualDeviceEnabled ?? false) {
-                            pendingDualDeviceTarget = newValue
-                        }
-                    }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(manager.dualDeviceEnabled == nil)
             }
 
-            if let target = pendingDualDeviceTarget {
-                HStack(spacing: 8) {
-                    Text(manager.t("settings.dual_device_restart_warning"))
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+            if manager.modelProfile.supportsSpatialAudio {
+                HStack {
+                    Text(manager.t("settings.spatial_audio"))
+                        .font(.callout)
                     Spacer()
-                    Button(manager.t("settings.cancel")) {
-                        pendingDualDeviceTarget = nil
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption2)
-
-                    Button(manager.t(target ? "settings.turn_on" : "settings.turn_off")) {
-                        pendingDualDeviceTarget = nil
-                        manager.setDualDevice(target)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.mini)
+                    Toggle("", isOn: Binding(
+                        get: { manager.spatialAudioEnabled ?? false },
+                        set: { manager.setSpatialAudio($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .disabled(manager.spatialAudioEnabled == nil)
                 }
-                .padding(8)
-                .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+            }
+
+            if manager.modelProfile.supportsDualDevice {
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(manager.t("settings.dual_device"))
+                            .font(.callout)
+                        Text(manager.t("settings.dual_device_subtitle"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { manager.dualDeviceEnabled ?? false },
+                        set: { newValue in
+                            if newValue != (manager.dualDeviceEnabled ?? false) {
+                                pendingDualDeviceTarget = newValue
+                            }
+                        }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .disabled(manager.dualDeviceEnabled == nil)
+                }
+
+                if let target = pendingDualDeviceTarget {
+                    HStack(spacing: 8) {
+                        Text(manager.t("settings.dual_device_restart_warning"))
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button(manager.t("settings.cancel")) {
+                            pendingDualDeviceTarget = nil
+                        }
+                        .buttonStyle(.borderless)
+                        .font(.caption2)
+
+                        Button(manager.t(target ? "settings.turn_on" : "settings.turn_off")) {
+                            pendingDualDeviceTarget = nil
+                            manager.setDualDevice(target)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.mini)
+                    }
+                    .padding(8)
+                    .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                }
             }
 
             HStack {
@@ -354,6 +479,8 @@ struct MenuBarContentView: View {
             }
 
             languagePickerRow
+            hotKeyToggleRow
+            notificationsToggleRow
             launchAtLoginRow
         }
     }
@@ -373,6 +500,30 @@ struct MenuBarContentView: View {
             .pickerStyle(.menu)
             .controlSize(.small)
             .frame(width: 158)
+        }
+    }
+
+    private var hotKeyToggleRow: some View {
+        HStack {
+            Text(manager.t("settings.global_hotkey"))
+                .font(.callout)
+            Spacer()
+            Toggle("", isOn: $manager.globalHotKeyEnabled)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+        }
+    }
+
+    private var notificationsToggleRow: some View {
+        HStack {
+            Text(manager.t("settings.notifications"))
+                .font(.callout)
+            Spacer()
+            Toggle("", isOn: $manager.notificationsEnabled)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
         }
     }
 
@@ -406,6 +557,7 @@ struct MenuBarContentView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             Button {
                 manager.connectIfAvailable(force: true)
@@ -417,8 +569,10 @@ struct MenuBarContentView: View {
             .controlSize(.regular)
             .disabled(manager.isBusy)
 
-            VStack(spacing: 8) {
+            VStack(spacing: 7) {
                 languagePickerRow
+                hotKeyToggleRow
+                notificationsToggleRow
                 launchAtLoginRow
             }
             .padding(.top, 4)
@@ -452,7 +606,7 @@ struct MenuBarContentView: View {
 
     private var footerSection: some View {
         VStack(spacing: 6) {
-            HStack {
+            HStack(spacing: 10) {
                 if manager.status.isConnected {
                     Button(manager.t("action.pause_channel")) {
                         manager.disconnectManually()
@@ -474,6 +628,10 @@ struct MenuBarContentView: View {
 
                 Spacer()
 
+                updateControlView
+
+                Spacer()
+
                 Button(manager.t("action.quit")) {
                     NSApplication.shared.terminate(nil)
                 }
@@ -482,10 +640,50 @@ struct MenuBarContentView: View {
                 .foregroundStyle(.secondary)
             }
 
-            Text(manager.t("disclaimer.unofficial"))
+            Text("v\(manager.appVersion) · \(manager.t("disclaimer.unofficial"))")
                 .font(.system(size: 9.5))
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    @ViewBuilder
+    private var updateControlView: some View {
+        switch manager.updateState {
+        case .idle:
+            Button(manager.t("update.check")) {
+                manager.checkForUpdates()
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        case .checking:
+            Text(manager.t("update.checking"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .upToDate:
+            Text(manager.t("update.up_to_date"))
+                .font(.caption)
+                .foregroundStyle(.green)
+        case .available(let info):
+            Button {
+                NSWorkspace.shared.open(info.releaseURL)
+            } label: {
+                Text(L10n.format("update.available", language: manager.language, info.versionTag))
+                    .font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.accentColor, in: Capsule())
+                    .foregroundStyle(Color.white)
+            }
+            .buttonStyle(.plain)
+        case .failed:
+            Button(manager.t("update.failed")) {
+                manager.checkForUpdates()
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
+            .foregroundStyle(.orange)
         }
     }
 }
