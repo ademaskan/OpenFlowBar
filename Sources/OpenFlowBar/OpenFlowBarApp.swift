@@ -4,7 +4,7 @@ import SwiftUI
 
 @main
 struct OpenFlowBarApp: App {
-    @StateObject private var manager = OpenFlowManager()
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         let args = CommandLine.arguments
@@ -15,50 +15,23 @@ struct OpenFlowBarApp: App {
             }
             exit(0)
         }
-        NSApplication.shared.setActivationPolicy(.accessory)
     }
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuBarContentView(manager: manager)
-        } label: {
-            MenuBarLabelView(manager: manager)
+        Settings {
+            EmptyView()
         }
-        .menuBarExtraStyle(.window)
     }
 }
 
-private struct MenuBarLabelView: View {
-    @ObservedObject var manager: OpenFlowManager
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusBarController: StatusBarController?
 
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "headphones")
-            if let text = compactStatusText {
-                Text(text)
-                    .monospacedDigit()
-            }
-        }
-    }
-
-    private var compactStatusText: String? {
-        guard manager.status.isConnected else { return nil }
-        switch manager.menuBarStyle {
-        case .iconOnly:
-            return nil
-        case .iconAndBattery:
-            guard let battery = manager.batteryPercent else { return nil }
-            return "\(battery)%"
-        case .iconModeBattery:
-            var parts: [String] = []
-            if let mode = manager.listenMode, mode != .off {
-                parts.append(manager.t(mode.shortLocalizationKey))
-            }
-            if let battery = manager.batteryPercent {
-                parts.append("\(battery)%")
-            }
-            return parts.isEmpty ? nil : parts.joined(separator: " ")
-        }
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        let manager = OpenFlowManager()
+        statusBarController = StatusBarController(manager: manager)
     }
 }
 
